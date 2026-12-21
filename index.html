@@ -1,0 +1,3037 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScholarPulse — AI Academic Research Assistant</title>
+  <!-- PWA & App Meta Tags -->
+  <meta name="theme-color" content="#4F46E5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ScholarPulse" />
+  <meta name="description" content="AI-powered academic research assistant, Consensus meter, Literature Matrix, and Thesis Draft Builder." />
+  <link rel="manifest" href="/manifest.json" />
+  <link id="pwa-icon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%234F46E5'/%3E%3Cpath d='M96 52v88m0-88C84 42 66 40 52 40S34 42 28 48v88c6-6 14-8 24-8s32 2 44 12m0-88c12-10 30-12 44-12s18 2 24 8v88c-6-6-14-8-24-8s-32 2-44 12' fill='none' stroke='white' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%234F46E5'/%3E%3Cpath d='M96 52v88m0-88C84 42 66 40 52 40S34 42 28 48v88c6-6 14-8 24-8s32 2 44 12m0-88c12-10 30-12 44-12s18 2 24 8v88c-6-6-14-8-24-8s-32 2-44 12' fill='none' stroke='white' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            serif: ['Merriweather', 'Georgia', 'Cambria', 'Times New Roman', 'serif'],
+          },
+          colors: {
+            brand: {
+              navy: '#1E293B',
+              indigo: '#4F46E5',
+              indigoHover: '#4338CA',
+            },
+            stance: {
+              yes: '#10B981',
+              mixed: '#F59E0B',
+              no: '#EF4444',
+              neutral: '#64748B',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts: Inter & Merriweather -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- Firebase Compat SDKs (App + Auth + Firestore) for zero-build real-time cloud sync -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #475569; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+    /* Highlight animation for inline citation jump */
+    @keyframes pulse-highlight {
+      0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.55); border-color: #4F46E5; }
+      50% { box-shadow: 0 0 0 6px rgba(79, 70, 229, 0.15); border-color: #4F46E5; }
+      100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+    }
+    .citation-highlight {
+      animation: pulse-highlight 1.8s ease-out;
+    }
+
+    /* Loading skeleton shimmer */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton {
+      background: linear-gradient(90deg, #F1F5F9 25%, #E2E8F0 50%, #F1F5F9 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+    .dark .skeleton {
+      background: linear-gradient(90deg, #1E293B 25%, #334155 50%, #1E293B 75%);
+      background-size: 200% 100%;
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 overflow-x-hidden">
+
+  <!-- App Container -->
+  <div class="flex h-screen overflow-hidden">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-sm hidden lg:hidden"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white dark:bg-slate-900 border-r border-[#E2E8F0] dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+      <!-- Brand Header -->
+      <div class="h-16 px-5 flex items-center justify-between border-b border-[#E2E8F0] dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-[#4F46E5] text-white flex items-center justify-center shadow-sm">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-bold text-base tracking-tight text-[#1E293B] dark:text-white leading-none">ScholarPulse</h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">Thesis Research Suite</p>
+          </div>
+        </div>
+        <button id="close-sidebar-btn" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close sidebar">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto" aria-label="Workspace navigation">
+        <button data-tab="search" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors bg-indigo-50 text-[#4F46E5] dark:bg-indigo-500/10 dark:text-indigo-400">
+          <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <span class="truncate">Research Search</span>
+        </button>
+
+        <button data-tab="matrix" class="nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <span class="flex items-center gap-3 truncate">
+            <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <span class="truncate">Literature Matrix</span>
+          </span>
+          <span id="badge-matrix-count" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
+        </button>
+
+        <button data-tab="library" class="nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <span class="flex items-center gap-3 truncate">
+            <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+            <span class="truncate">My Library</span>
+          </span>
+          <span id="badge-library-count" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
+        </button>
+
+        <button data-tab="draft" class="nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <span class="flex items-center gap-3 truncate">
+            <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            <span class="truncate">Thesis Outline & Draft</span>
+          </span>
+          <span id="badge-word-count" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0w</span>
+        </button>
+
+        <button data-tab="citations" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <span class="truncate">Citation Manager</span>
+        </button>
+
+        <button data-tab="settings" class="nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <span class="flex items-center gap-3 truncate">
+            <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+            <span class="truncate">Cloud Sync &amp; Settings</span>
+          </span>
+          <span id="sidebar-sync-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0" title="Local Only"></span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="p-3 border-t border-[#E2E8F0] dark:border-slate-800 space-y-2">
+        <button id="pwa-install-btn" type="button" class="hidden w-full items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold bg-[#4F46E5] hover:bg-[#4338CA] text-white shadow-sm transition-colors">
+          <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span>Install ScholarPulse App</span>
+        </button>
+        <button id="sidebar-sync-card" class="w-full text-left px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700/60 hover:border-[#4F46E5] transition-colors">
+          <p class="text-[11px] font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+            <span id="sidebar-card-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="sidebar-card-status">Local Only</span>
+          </p>
+          <p id="sidebar-card-sub" class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">Click to enable Cloud Sync</p>
+        </button>
+        <button id="theme-toggle" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <span class="flex items-center gap-2">
+            <svg id="theme-icon-sun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <svg id="theme-icon-moon" class="w-4 h-4 block dark:hidden text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            <span id="theme-label">Dark Mode</span>
+          </span>
+          <span class="text-[10px] uppercase tracking-wider text-slate-400">Toggle</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+      <!-- Top Header / Search Bar -->
+      <header class="h-16 bg-white dark:bg-slate-900 border-b border-[#E2E8F0] dark:border-slate-800 px-4 lg:px-6 flex items-center gap-3 shrink-0 z-20">
+        <button id="open-sidebar-btn" class="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Open menu">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+
+        <!-- Global Search Form -->
+        <form id="search-form" class="flex-1 max-w-3xl flex items-center gap-2">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input
+              id="search-input"
+              type="text"
+              placeholder="Ask a research question (e.g., Does remote work increase employee productivity?)"
+              class="w-full pl-10 pr-4 py-2 text-sm rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#4F46E5] focus:border-transparent transition"
+            />
+          </div>
+          <button
+            type="submit"
+            id="search-submit-btn"
+            class="px-4 py-2 bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-medium rounded-lg shadow-sm transition-colors flex items-center gap-1.5 shrink-0"
+          >
+            <span>Analyze</span>
+          </button>
+        </form>
+
+        <div class="hidden sm:flex items-center gap-2 ml-auto">
+          <button id="header-sync-pill" type="button" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1.5 rounded-full border border-[#E2E8F0] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-[#4F46E5] transition-colors" title="Open Cloud Sync & Settings">
+            <span id="header-sync-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="header-sync-label">Local Only</span>
+          </button>
+          <select id="api-source-select" class="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]">
+            <option value="all" selected>Source: All Sources (Parallel)</option>
+            <option value="openalex">Source: OpenAlex Only</option>
+            <option value="crossref">Source: CrossRef Only</option>
+            <option value="semanticscholar">Source: Semantic Scholar Only</option>
+            <option value="demo">Source: Sample Dataset</option>
+          </select>
+        </div>
+      </header>
+
+      <!-- Scrollable Workspace Views -->
+      <main class="flex-1 overflow-y-auto p-4 lg:p-6">
+
+        <!-- ==================== TAB 1: RESEARCH SEARCH (CONSENSUS) ==================== -->
+        <section id="tab-search" class="tab-panel max-w-5xl mx-auto space-y-5">
+
+          <!-- Multi-Source Toggle Chips + Google Scholar Tools -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="source-chips-bar" class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-source-chip="all" class="source-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition bg-[#4F46E5] text-white border-[#4F46E5]">All Sources</button>
+              <button type="button" data-source-chip="openalex" class="source-chip px-3 py-1.5 rounded-full text-xs font-medium border transition bg-white dark:bg-slate-900 border-[#E2E8F0] dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#4F46E5]">OpenAlex</button>
+              <button type="button" data-source-chip="crossref" class="source-chip px-3 py-1.5 rounded-full text-xs font-medium border transition bg-white dark:bg-slate-900 border-[#E2E8F0] dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#4F46E5]">CrossRef</button>
+              <button type="button" data-source-chip="semanticscholar" class="source-chip px-3 py-1.5 rounded-full text-xs font-medium border transition bg-white dark:bg-slate-900 border-[#E2E8F0] dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#4F46E5]">Semantic Scholar</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="open-google-scholar-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#4F46E5] hover:text-[#4F46E5] transition shadow-sm">
+                <svg class="w-3.5 h-3.5 text-[#4285F4]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 24a7 7 0 1 1 0-14 7 7 0 0 1 0 14zm0-24L0 9.5l4.838 3.94A8 8 0 0 1 12 9a8 8 0 0 1 7.162 4.44L24 9.5z"/></svg>
+                <span>Open in Google Scholar</span>
+              </button>
+              <button type="button" id="open-gs-import-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-800 text-[#4F46E5] dark:text-indigo-300 hover:bg-indigo-100 transition">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <span>Quick Import BibTeX / GS</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Per-Source Search Status Bar -->
+          <div id="per-source-status-bar" class="hidden rounded-xl border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 shadow-sm"></div>
+
+          <!-- Filter & Sort Bar -->
+          <div id="filter-bar" class="hidden bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-3.5 shadow-sm">
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <div class="flex items-center gap-1.5">
+                <span class="font-semibold text-slate-500 dark:text-slate-400">Year:</span>
+                <select id="filter-year" class="px-2 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#4F46E5]">
+                  <option value="all">All Time</option>
+                  <option value="5">Last 5 Years</option>
+                  <option value="10">Last 10 Years</option>
+                  <option value="custom">Custom Range</option>
+                </select>
+                <div id="custom-year-inputs" class="hidden items-center gap-1">
+                  <input id="filter-year-min" type="number" placeholder="Min" class="w-16 px-2 py-1 rounded border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800" />
+                  <span class="text-slate-400">–</span>
+                  <input id="filter-year-max" type="number" placeholder="Max" class="w-16 px-2 py-1 rounded border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800" />
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <span class="font-semibold text-slate-500 dark:text-slate-400">Type:</span>
+                <select id="filter-type" class="px-2 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#4F46E5]">
+                  <option value="all">All Types</option>
+                  <option value="review">Meta-Analysis / Review</option>
+                  <option value="article">Empirical / Article</option>
+                  <option value="conference">Conference Paper</option>
+                  <option value="book">Book / Chapter</option>
+                </select>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <span class="font-semibold text-slate-500 dark:text-slate-400">Min Citations:</span>
+                <input id="filter-min-citations" type="number" min="0" value="0" class="w-16 px-2 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#4F46E5]" />
+              </div>
+
+              <label class="flex items-center gap-1.5 cursor-pointer select-none px-2 py-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800">
+                <input id="filter-oa" type="checkbox" class="rounded border-slate-300 text-[#4F46E5] focus:ring-[#4F46E5]" />
+                <span class="font-medium text-slate-700 dark:text-slate-200">Open Access Only</span>
+              </label>
+
+              <div class="flex items-center gap-1.5 ml-auto">
+                <span class="font-semibold text-slate-500 dark:text-slate-400">Sort:</span>
+                <select id="sort-by" class="px-2 py-1.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#4F46E5]">
+                  <option value="citations">Most Cited</option>
+                  <option value="recent">Most Recent</option>
+                  <option value="relevance">Relevance</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Welcome / Empty State -->
+          <div id="search-welcome" class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-2xl p-8 lg:p-12 text-center shadow-sm">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 text-[#4F46E5] dark:text-indigo-400 flex items-center justify-center mb-4">
+              <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+              </svg>
+            </div>
+            <h2 class="text-2xl font-bold text-[#1E293B] dark:text-white tracking-tight">Evidence-based answers for your thesis</h2>
+            <p class="text-sm text-slate-600 dark:text-slate-400 max-w-xl mx-auto mt-2 leading-relaxed">
+              Ask any research question to search live peer-reviewed literature via OpenAlex &amp; CrossRef, calculate a real-time Consensus Meter, and build your Literature Matrix.
+            </p>
+            <div class="mt-6">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-3">Try a starter research question</p>
+              <div class="flex flex-wrap justify-center gap-2">
+                <button data-query="Does remote work increase employee productivity?" class="starter-chip text-xs font-medium px-3.5 py-2 rounded-full border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 hover:border-[#4F46E5] hover:text-[#4F46E5] transition-colors">
+                  Does remote work increase employee productivity?
+                </button>
+                <button data-query="Effect of AI automation on employment and human capital" class="starter-chip text-xs font-medium px-3.5 py-2 rounded-full border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 hover:border-[#4F46E5] hover:text-[#4F46E5] transition-colors">
+                  Effect of AI automation on employment and human capital
+                </button>
+                <button data-query="Role of social media marketing in B2B lead generation" class="starter-chip text-xs font-medium px-3.5 py-2 rounded-full border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 hover:border-[#4F46E5] hover:text-[#4F46E5] transition-colors">
+                  Role of social media marketing in B2B lead generation
+                </button>
+              </div>
+            </div>
+            <div class="mt-6 pt-5 border-t border-[#E2E8F0] dark:border-slate-800 flex items-center justify-center gap-3">
+              <button id="try-demo-btn" class="text-xs font-semibold text-[#4F46E5] dark:text-indigo-400 hover:underline flex items-center gap-1">
+                <span>Load Sample Dataset (Offline / Instant Preview)</span>
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Source Banner (shown if demo fallback active) -->
+          <div id="source-banner" class="hidden rounded-xl border px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2"></div>
+
+          <!-- Loading Skeletons -->
+          <div id="search-loading" class="hidden space-y-4">
+            <div class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-5 space-y-3">
+              <div class="h-4 w-48 skeleton rounded"></div>
+              <div class="h-6 w-full skeleton rounded-full"></div>
+              <div class="h-16 w-full skeleton rounded"></div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-5 space-y-3">
+              <div class="h-5 w-3/4 skeleton rounded"></div>
+              <div class="h-3 w-1/3 skeleton rounded"></div>
+              <div class="h-12 w-full skeleton rounded"></div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-5 space-y-3">
+              <div class="h-5 w-2/3 skeleton rounded"></div>
+              <div class="h-3 w-1/4 skeleton rounded"></div>
+              <div class="h-12 w-full skeleton rounded"></div>
+            </div>
+          </div>
+
+          <!-- Error State -->
+          <div id="search-error" class="hidden bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 rounded-xl p-5 text-center">
+            <p class="text-sm font-semibold text-red-700 dark:text-red-400" id="search-error-msg">Unable to reach academic API.</p>
+            <div class="mt-3 flex items-center justify-center gap-2">
+              <button id="retry-search-btn" class="px-3.5 py-1.5 text-xs font-medium bg-red-600 hover:bg-red-700 text-white rounded-lg transition">Retry Search</button>
+              <button id="fallback-demo-btn" class="px-3.5 py-1.5 text-xs font-medium bg-white dark:bg-slate-800 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-lg hover:bg-red-50 transition">Use Sample Dataset</button>
+            </div>
+          </div>
+
+          <!-- Consensus Meter & Synthesis Summary -->
+          <div id="consensus-card" class="hidden bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-2xl p-5 lg:p-6 shadow-sm space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-indigo-50 text-[#4F46E5] dark:bg-indigo-500/15 dark:text-indigo-300">AI Topic Overview</span>
+                  <span id="consensus-paper-count" class="text-xs text-slate-500 dark:text-slate-400 font-medium">0 papers analyzed</span>
+                  <span id="overview-metrics-pills" class="flex flex-wrap items-center gap-1.5 text-[11px]"></span>
+                </div>
+                <h3 id="consensus-query-title" class="text-base font-bold text-[#1E293B] dark:text-white mt-1.5"></h3>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="copy-overview-to-draft-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#4F46E5] hover:bg-[#4338CA] text-white shadow-sm transition">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                  Copy Overview to Draft
+                </button>
+                <button type="button" id="toggle-overview-collapse-btn" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-[#E2E8F0] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 transition">Collapse</button>
+              </div>
+            </div>
+
+            <div id="overview-collapsible-body" class="space-y-5">
+              <!-- Horizontal Stacked Bar + Interactive Stance Filter Pills -->
+              <div class="space-y-2">
+                <div class="h-5 w-full rounded-full overflow-hidden flex bg-slate-100 dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700" id="consensus-bar">
+                  <!-- Segments rendered dynamically -->
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2 text-xs font-medium" id="consensus-legend">
+                    <!-- Interactive stance filter pills rendered dynamically -->
+                  </div>
+                  <p class="text-[11px] text-slate-400">Click stance pills to filter · Click a paper badge to override</p>
+                </div>
+              </div>
+
+              <!-- AI-Style Executive Summary -->
+              <div class="bg-[#F8FAFC] dark:bg-slate-800/60 border border-[#E2E8F0] dark:border-slate-700/80 rounded-xl p-4">
+                <div class="flex items-center gap-1.5 text-xs font-bold text-[#1E293B] dark:text-white mb-1.5">
+                  <svg class="w-4 h-4 text-[#4F46E5] dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                  <span>Executive Research Synthesis</span>
+                </div>
+                <p id="consensus-summary" class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-serif"></p>
+              </div>
+
+              <!-- Two-Column Insights Grid: Research Gaps & Study Quality -->
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <!-- Research Gaps & Open Questions -->
+                <div class="rounded-xl border border-amber-200/80 dark:border-amber-900/50 bg-amber-50/40 dark:bg-amber-950/20 p-4 space-y-2.5">
+                  <div class="flex items-center gap-1.5 text-xs font-bold text-amber-900 dark:text-amber-300">
+                    <svg class="w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    <span>Research Gaps &amp; Open Thesis Questions</span>
+                  </div>
+                  <ul id="overview-gaps-list" class="space-y-2 text-xs text-slate-700 dark:text-slate-300 leading-relaxed"></ul>
+                </div>
+
+                <!-- Study Quality & Methodology Breakdown -->
+                <div class="rounded-xl border border-[#E2E8F0] dark:border-slate-700/80 bg-[#F8FAFC] dark:bg-slate-800/40 p-4 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-1.5 text-xs font-bold text-[#1E293B] dark:text-white">
+                      <svg class="w-4 h-4 text-[#4F46E5] dark:text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                      <span>Study Design &amp; Recency Breakdown</span>
+                    </div>
+                    <span id="overview-recency-label" class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400"></span>
+                  </div>
+                  <div id="overview-methodology-bars" class="space-y-2 text-[11px]"></div>
+                </div>
+              </div>
+
+              <!-- Key Themes & Concept Clusters -->
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-[#1E293B] dark:text-white">Key Themes &amp; Concept Clusters</span>
+                  <button type="button" id="clear-theme-filter-btn" class="hidden text-[11px] font-semibold text-[#4F46E5] hover:underline">Clear theme filter</button>
+                </div>
+                <div id="overview-themes-container" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <!-- Auto-Generated Evidence Matrix Preview -->
+              <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-[#1E293B] dark:text-white">Quick Evidence Matrix Preview (Top Papers)</span>
+                  <button type="button" id="jump-full-matrix-btn" class="text-[11px] font-semibold text-[#4F46E5] dark:text-indigo-400 hover:underline">Open Full Literature Matrix &rarr;</button>
+                </div>
+                <div class="overflow-x-auto rounded-xl border border-[#E2E8F0] dark:border-slate-700/80">
+                  <table class="w-full text-left border-collapse text-xs min-w-[760px]">
+                    <thead>
+                      <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-[#E2E8F0] dark:border-slate-700 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <th class="p-2.5 w-48">Paper &amp; Year</th>
+                        <th class="p-2.5 w-28">Study Design</th>
+                        <th class="p-2.5 w-20">Stance</th>
+                        <th class="p-2.5 w-16 text-right">Cites</th>
+                        <th class="p-2.5">Key Finding</th>
+                        <th class="p-2.5 w-24 text-center">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="overview-matrix-tbody" class="divide-y divide-[#E2E8F0] dark:divide-slate-800 bg-white dark:bg-slate-900"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Paper Results Container -->
+          <div id="results-container" class="space-y-4"></div>
+        </section>
+
+        <!-- ==================== TAB 2: LITERATURE MATRIX ==================== -->
+        <section id="tab-matrix" class="tab-panel hidden max-w-6xl mx-auto space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-[#1E293B] dark:text-white">Literature Review Matrix</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Synthesize sources for Chapter 2. Click any cell to edit inline.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="matrix-stance-filter" class="text-xs font-medium px-2.5 py-2 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800">
+                <option value="all">All Stances</option>
+                <option value="yes">Support / Yes</option>
+                <option value="mixed">Mixed / Nuanced</option>
+                <option value="no">Oppose / No</option>
+                <option value="neutral">Neutral / Info</option>
+              </select>
+              <button id="matrix-add-row-btn" class="px-3 py-2 text-xs font-medium bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg transition">+ Add Custom Row</button>
+              <button id="matrix-export-csv-btn" class="px-3 py-2 text-xs font-medium bg-[#4F46E5] hover:bg-[#4338CA] text-white rounded-lg shadow-sm transition">Export CSV</button>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse min-w-[900px]">
+                <thead>
+                  <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-[#E2E8F0] dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <th class="p-3 w-48">Paper / Citation</th>
+                    <th class="p-3 w-16">Year</th>
+                    <th class="p-3 w-32">Methodology / Type</th>
+                    <th class="p-3 w-56">Key Findings</th>
+                    <th class="p-3 w-44">Limitations / Gap</th>
+                    <th class="p-3 w-44">Relevance to Thesis</th>
+                    <th class="p-3 w-28">Stance</th>
+                    <th class="p-3 w-12 text-center">Del</th>
+                  </tr>
+                </thead>
+                <tbody id="matrix-tbody" class="divide-y divide-[#E2E8F0] dark:divide-slate-800 text-xs">
+                  <!-- Rows rendered dynamically -->
+                </tbody>
+              </table>
+            </div>
+            <div id="matrix-empty" class="hidden p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+              No matrix entries yet. Search for papers and click <strong>"Add to Matrix"</strong> or add a custom row above.
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: MY LIBRARY & COLLECTIONS ==================== -->
+        <section id="tab-library" class="tab-panel hidden max-w-5xl mx-auto space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-[#1E293B] dark:text-white">My Library &amp; Collections</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Organize saved papers by thesis chapter and add personal annotations.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="library-search-input" type="text" placeholder="Search saved papers..." class="text-xs px-3 py-2 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 w-48 sm:w-56 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
+              <button id="library-new-collection-btn" class="px-3 py-2 text-xs font-medium bg-[#4F46E5] hover:bg-[#4338CA] text-white rounded-lg shadow-sm transition">+ Collection</button>
+            </div>
+          </div>
+
+          <!-- Collection Filter Pills -->
+          <div id="library-collections-bar" class="flex flex-wrap items-center gap-2"></div>
+
+          <!-- Saved Papers List -->
+          <div id="library-list" class="space-y-3"></div>
+          <div id="library-empty" class="hidden bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-10 text-center text-sm text-slate-500 dark:text-slate-400">
+            Your library is empty. Save papers from Research Search to organize them here.
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: THESIS OUTLINE & DRAFT BUILDER ==================== -->
+        <section id="tab-draft" class="tab-panel hidden max-w-4xl mx-auto space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-[#1E293B] dark:text-white">Thesis Outline &amp; Draft Builder</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Write your sections, insert cited references from your library, and track word counts.</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 text-xs font-semibold">
+                Total: <span id="draft-total-words" class="text-[#4F46E5] dark:text-indigo-400">0</span> words
+              </div>
+              <button id="draft-export-md-btn" class="px-3 py-2 text-xs font-medium bg-[#4F46E5] hover:bg-[#4338CA] text-white rounded-lg shadow-sm transition">Export Markdown (.md)</button>
+            </div>
+          </div>
+
+          <div id="draft-sections-container" class="space-y-3">
+            <!-- Collapsible sections rendered dynamically -->
+          </div>
+
+          <!-- Auto-compiled References Preview -->
+          <div class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-5 shadow-sm">
+            <h3 class="text-sm font-bold text-[#1E293B] dark:text-white mb-2">Auto-Compiled References (APA 7th)</h3>
+            <div id="draft-references-list" class="text-xs text-slate-600 dark:text-slate-300 space-y-2 font-serif leading-relaxed">
+              <p class="italic text-slate-400">Insert a citation into any section above to populate this list.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: CITATION MANAGER & EXPORT ==================== -->
+        <section id="tab-citations" class="tab-panel hidden max-w-5xl mx-auto space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-[#1E293B] dark:text-white">Citation Manager &amp; Export</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Format all saved library references and export in academic standards.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="citation-manager-style" class="text-xs font-medium px-3 py-2 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800">
+                <option value="apa">APA 7th Edition</option>
+                <option value="mla">MLA 9th Edition</option>
+                <option value="chicago">Chicago (Author-Date)</option>
+                <option value="harvard">Harvard</option>
+                <option value="bibtex">BibTeX (.bib)</option>
+              </select>
+              <button id="copy-all-citations-btn" class="px-3 py-2 text-xs font-medium bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 hover:bg-slate-50 rounded-lg transition">Copy All</button>
+              <button data-export="bib" class="export-file-btn px-3 py-2 text-xs font-medium bg-[#4F46E5] hover:bg-[#4338CA] text-white rounded-lg shadow-sm transition">.bib</button>
+              <button data-export="txt" class="export-file-btn px-3 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 text-white rounded-lg shadow-sm transition">.txt</button>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-5 shadow-sm">
+            <pre id="citation-manager-output" class="whitespace-pre-wrap break-words text-xs font-serif text-slate-700 dark:text-slate-200 leading-relaxed max-h-[60vh] overflow-y-auto"></pre>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 6: CLOUD SYNC & SETTINGS ==================== -->
+        <section id="tab-settings" class="tab-panel hidden max-w-4xl mx-auto space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-bold text-[#1E293B] dark:text-white">Cloud Sync &amp; Settings</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Sync your entire thesis workspace in real time across devices using your free Firebase Firestore database.</p>
+            </div>
+            <div id="settings-status-pill" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300">
+              <span id="settings-status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+              <span id="settings-status-text">Local Only</span>
+            </div>
+          </div>
+
+          <!-- Sync Error Alert Box -->
+          <div id="sync-error-box" class="hidden rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 p-4 text-xs text-red-700 dark:text-red-300">
+            <p class="font-bold">Cloud Sync Error</p>
+            <p id="sync-error-detail" class="mt-0.5"></p>
+          </div>
+
+          <!-- Account Login / Sign Up Card -->
+          <div class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-2xl p-5 lg:p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-[#1E293B] dark:text-white flex items-center gap-2">
+                <svg class="w-4 h-4 text-[#4F46E5]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                Account Login (Private Cloud Workspace)
+              </h3>
+              <span id="auth-user-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Not signed in</span>
+            </div>
+
+            <!-- Signed-Out Form -->
+            <div id="auth-signed-out-panel" class="space-y-3">
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                Connect your Firebase config below first, then sign in or create an account so your thesis workspace is privately linked to your email.
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="auth-email-input" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Email</label>
+                  <input id="auth-email-input" type="email" placeholder="you@university.edu" class="w-full px-3 py-2 text-xs rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
+                </div>
+                <div>
+                  <label for="auth-password-input" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Password</label>
+                  <input id="auth-password-input" type="password" placeholder="Min. 6 characters" class="w-full px-3 py-2 text-xs rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button id="auth-signin-btn" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white shadow-sm transition">
+                  Sign In
+                </button>
+                <button id="auth-signup-btn" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg border border-[#4F46E5] text-[#4F46E5] dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition">
+                  Create Account
+                </button>
+              </div>
+            </div>
+
+            <!-- Signed-In Status -->
+            <div id="auth-signed-in-panel" class="hidden flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-900/50">
+              <div class="text-xs">
+                <p class="font-bold text-emerald-800 dark:text-emerald-300">Signed in as <span id="auth-user-email"></span></p>
+                <p class="text-[11px] text-emerald-700/80 dark:text-emerald-400/80 mt-0.5">Syncing privately to <code class="px-1 rounded bg-white/70 dark:bg-slate-900/50">scholarpulse_users/{uid}</code></p>
+              </div>
+              <button id="auth-signout-btn" type="button" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 bg-white dark:bg-slate-900 hover:bg-red-50 transition">
+                Sign Out
+              </button>
+            </div>
+          </div>
+
+          <!-- Firebase Config Card -->
+          <div class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-2xl p-5 lg:p-6 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-[#1E293B] dark:text-white flex items-center gap-2">
+                <svg class="w-4 h-4 text-[#4F46E5]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+                Firebase Firestore Configuration
+              </h3>
+              <span id="last-synced-label" class="text-[11px] text-slate-400">Never synced</span>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label for="firebase-workspace-id" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                  Workspace ID / Sync Passphrase
+                </label>
+                <input
+                  id="firebase-workspace-id"
+                  type="text"
+                  placeholder="e.g., my-thesis-2026 (use the exact same ID on all devices)"
+                  class="w-full px-3 py-2 text-xs rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+                />
+                <p class="text-[11px] text-slate-400 mt-1">Maps to Firestore document: <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[#4F46E5] dark:text-indigo-300">scholarpulse_workspaces/{workspaceId}</code></p>
+              </div>
+
+              <div>
+                <label for="firebase-config-input" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
+                  Paste <code class="text-[#4F46E5] dark:text-indigo-400">firebaseConfig</code> (raw JS snippet or JSON)
+                </label>
+                <textarea
+                  id="firebase-config-input"
+                  rows="7"
+                  placeholder='const firebaseConfig = {
+  apiKey: "AIza...",
+  authDomain: "your-app.firebaseapp.com",
+  projectId: "your-app",
+  storageBucket: "your-app.appspot.com",
+  messagingSenderId: "123456789",
+  appId: "1:123456789:web:abcdef"
+};'
+                  class="w-full p-3 text-xs font-mono rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+                ></textarea>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-2">
+              <button id="fb-connect-btn" class="px-4 py-2 text-xs font-semibold rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white shadow-sm transition">
+                Connect &amp; Sync Now
+              </button>
+              <button id="fb-push-btn" class="px-3.5 py-2 text-xs font-medium rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+                Force Push to Cloud
+              </button>
+              <button id="fb-pull-btn" class="px-3.5 py-2 text-xs font-medium rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+                Force Pull from Cloud
+              </button>
+              <button id="fb-disconnect-btn" class="px-3.5 py-2 text-xs font-medium rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 border border-red-200 dark:border-red-900/50 transition ml-auto">
+                Disconnect
+              </button>
+            </div>
+          </div>
+
+          <!-- One-Click JSON Backup & Restore -->
+          <div class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 class="text-sm font-bold text-[#1E293B] dark:text-white">Manual Workspace Backup (Safety Net)</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Download your entire library, matrix, collections, and thesis drafts as a single JSON file.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="backup-export-btn" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 text-white transition">
+                Export Backup (JSON)
+              </button>
+              <label class="cursor-pointer px-3.5 py-2 text-xs font-semibold rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+                Import Backup (JSON)
+                <input id="backup-import-input" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Beginner-Friendly Setup Guide -->
+          <div class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-2xl p-5 lg:p-6 shadow-sm space-y-3">
+            <h3 class="text-sm font-bold text-[#1E293B] dark:text-white">Quick 3-Minute Setup Guide</h3>
+            <ol class="list-decimal list-inside space-y-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              <li>Go to <strong>console.firebase.google.com</strong> and click <strong>Create a project</strong> (free tier).</li>
+              <li>In the left menu, open <strong>Build &rarr; Firestore Database</strong>, click <strong>Create database</strong>, and choose <strong>Start in test mode</strong> (or set rules to allow read/write on <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">scholarpulse_workspaces</code>).</li>
+              <li>Click the <strong>Gear icon &rarr; Project settings</strong>, scroll to <strong>Your apps</strong>, click the <strong>Web (&lt;/&gt;)</strong> icon, register an app, and copy the <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">firebaseConfig</code> block.</li>
+              <li>Paste it into the box above, choose a memorable <strong>Workspace ID</strong> (e.g., <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">omar-thesis-2026</code>), and click <strong>Connect &amp; Sync Now</strong>.</li>
+              <li>Repeat step 4 on your phone or second laptop using the exact same config and Workspace ID—changes will sync automatically in real time!</li>
+            </ol>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Citation Modal -->
+  <div id="citation-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-2xl w-full max-w-xl shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#E2E8F0] dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-[#1E293B] dark:text-white">Copy Formatted Citation</h3>
+        <button data-close-modal="citation-modal" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="flex flex-wrap gap-1.5" id="citation-modal-tabs">
+          <button data-style="apa" class="cit-tab px-3 py-1.5 text-xs font-medium rounded-lg bg-[#4F46E5] text-white">APA 7th</button>
+          <button data-style="mla" class="cit-tab px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">MLA 9th</button>
+          <button data-style="chicago" class="cit-tab px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Chicago</button>
+          <button data-style="harvard" class="cit-tab px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Harvard</button>
+          <button data-style="bibtex" class="cit-tab px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">BibTeX</button>
+        </div>
+        <textarea id="citation-modal-text" readonly rows="5" class="w-full p-3 text-xs font-serif bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-200 focus:outline-none"></textarea>
+        <div class="flex justify-end gap-2">
+          <button data-close-modal="citation-modal" class="px-4 py-2 text-xs font-medium rounded-lg border border-[#E2E8F0] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Close</button>
+          <button id="citation-modal-copy-btn" class="px-4 py-2 text-xs font-medium rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white">Copy to Clipboard</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save to Collection Modal -->
+  <div id="collection-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-2xl w-full max-w-sm shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#E2E8F0] dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-[#1E293B] dark:text-white">Save to Library Collection</h3>
+        <button data-close-modal="collection-modal" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <select id="collection-modal-select" class="w-full p-2.5 text-sm rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800"></select>
+        <div class="flex justify-end gap-2">
+          <button data-close-modal="collection-modal" class="px-4 py-2 text-xs font-medium rounded-lg border border-[#E2E8F0] dark:border-slate-700">Cancel</button>
+          <button id="collection-modal-save-btn" class="px-4 py-2 text-xs font-medium rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white">Save Paper</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Insert Citation Picker Modal (for Draft Builder) -->
+  <div id="insert-cite-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#E2E8F0] dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-[#1E293B] dark:text-white">Insert Citation from Library</h3>
+        <button data-close-modal="insert-cite-modal" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="insert-cite-list" class="p-4 max-h-80 overflow-y-auto space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- New Collection Name Modal -->
+  <div id="new-col-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-2xl w-full max-w-sm shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#E2E8F0] dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-[#1E293B] dark:text-white">Create New Collection</h3>
+        <button data-close-modal="new-col-modal" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <input id="new-col-input" type="text" placeholder="e.g., Chapter 3: Empirical Studies" class="w-full p-2.5 text-sm rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]" />
+        <div class="flex justify-end gap-2">
+          <button data-close-modal="new-col-modal" class="px-4 py-2 text-xs font-medium rounded-lg border border-[#E2E8F0] dark:border-slate-700">Cancel</button>
+          <button id="new-col-confirm-btn" class="px-4 py-2 text-xs font-medium rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white">Create</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Scholar / BibTeX Quick Import Modal -->
+  <div id="gs-import-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-2xl w-full max-w-xl shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-[#E2E8F0] dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-[#1E293B] dark:text-white">Quick Import from Google Scholar / BibTeX</h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Paste a BibTeX entry (from Google Scholar's "Cite &rarr; BibTeX") or plain citation text.</p>
+        </div>
+        <button data-close-modal="gs-import-modal" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <textarea id="gs-import-textarea" rows="7" placeholder='@article{smith2024ai,
+  title={AI Adoption in Academic Research},
+  author={Smith, John and Doe, Jane},
+  journal={Journal of Information Science},
+  year={2024},
+  doi={10.1177/016555152400001}
+}' class="w-full p-3 text-xs font-mono rounded-xl border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+            <input id="gs-import-also-matrix" type="checkbox" checked class="rounded border-slate-300 text-[#4F46E5] focus:ring-[#4F46E5]" />
+            <span>Also add to Literature Matrix</span>
+          </label>
+          <div class="flex items-center gap-2">
+            <button data-close-modal="gs-import-modal" class="px-4 py-2 text-xs font-medium rounded-lg border border-[#E2E8F0] dark:border-slate-700">Cancel</button>
+            <button id="gs-import-confirm-btn" class="px-4 py-2 text-xs font-semibold rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] text-white">Import Paper</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. STATE & PERSISTENCE (localStorage: scholarpulse_v1)
+      // ============================================================
+      const STORAGE_KEY = 'scholarpulse_v1';
+      const FB_CONFIG_KEY = 'scholarpulse_firebase_config';
+
+      const DEFAULT_SECTIONS = [
+        { id: 'sec_abstract', title: '1. Title & Abstract', content: '', open: true },
+        { id: 'sec_intro', title: '2. Introduction & Problem Statement', content: '', open: true },
+        { id: 'sec_lit', title: '3. Literature Review', content: '', open: false },
+        { id: 'sec_method', title: '4. Methodology', content: '', open: false },
+        { id: 'sec_findings', title: '5. Findings & Discussion', content: '', open: false },
+        { id: 'sec_conc', title: '6. Conclusion', content: '', open: false },
+      ];
+
+      const DEFAULT_COLLECTIONS = [
+        'Chapter 1: Intro',
+        'Chapter 2: Core Theory',
+        'Methodology',
+        'To Read'
+      ];
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              theme: parsed.theme || 'light',
+              library: Array.isArray(parsed.library) ? parsed.library : [],
+              collections: Array.isArray(parsed.collections) && parsed.collections.length ? parsed.collections : [...DEFAULT_COLLECTIONS],
+              matrix: Array.isArray(parsed.matrix) ? parsed.matrix : [],
+              draftSections: Array.isArray(parsed.draftSections) && parsed.draftSections.length ? parsed.draftSections : structuredClone(DEFAULT_SECTIONS),
+              citedIds: Array.isArray(parsed.citedIds) ? parsed.citedIds : [],
+              updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : Date.now(),
+            };
+          }
+        } catch (e) {
+          console.warn('Could not load state from localStorage:', e);
+        }
+        return {
+          theme: 'light',
+          library: [],
+          collections: [...DEFAULT_COLLECTIONS],
+          matrix: [],
+          draftSections: structuredClone(DEFAULT_SECTIONS),
+          citedIds: [],
+          updatedAt: Date.now(),
+        };
+      }
+
+      const state = loadState();
+      // Ephemeral search state
+      let currentQuery = '';
+      let currentResults = [];
+      let currentSourceLabel = '';
+      let currentSourceStats = [];
+      let activeStanceFilter = 'all';
+      let activeThemeFilter = '';
+      let activeCollectionFilter = 'All';
+      let pendingSavePaperId = null;
+      let activeCitationPaper = null;
+      let activeDraftSectionId = null;
+      let lastOverviewSnapshot = null;
+      let fbApp = null;
+      let fbAuth = null;
+      let fbDb = null;
+      let fbUser = null;
+      let fbAuthUnsubscribe = null;
+      let fbUnsubscribe = null;
+      let fbWorkspaceId = 'default-thesis';
+      let fbPushTimer = null;
+      let fbApplyingRemote = false;
+
+      function saveState(skipCloudPush = false) {
+        if (!skipCloudPush && !fbApplyingRemote) {
+          state.updatedAt = Date.now();
+        }
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          console.warn('Could not save state:', e);
+        }
+        updateSidebarBadges();
+        if (!skipCloudPush && !fbApplyingRemote && fbDb) {
+          scheduleCloudPush();
+        }
+      }
+
+      // ============================================================
+      // 1B. FIREBASE REAL-TIME CLOUD SYNC ENGINE
+      // ============================================================
+      function setSyncStatus(status, message = '') {
+        const dotClasses = {
+          local: 'bg-slate-400',
+          syncing: 'bg-amber-400 animate-pulse',
+          synced: 'bg-emerald-500',
+          error: 'bg-red-500',
+        };
+        const labels = {
+          local: 'Local Only',
+          syncing: 'Syncing...',
+          synced: 'Synced',
+          error: 'Sync Error',
+        };
+        const dot = dotClasses[status] || dotClasses.local;
+        const label = labels[status] || 'Local Only';
+
+        const headerDot = document.getElementById('header-sync-dot');
+        const headerLabel = document.getElementById('header-sync-label');
+        const sidebarDot = document.getElementById('sidebar-sync-dot');
+        const cardDot = document.getElementById('sidebar-card-dot');
+        const cardStatus = document.getElementById('sidebar-card-status');
+        const cardSub = document.getElementById('sidebar-card-sub');
+        const settingsDot = document.getElementById('settings-status-dot');
+        const settingsText = document.getElementById('settings-status-text');
+        const errBox = document.getElementById('sync-error-box');
+        const errDetail = document.getElementById('sync-error-detail');
+        const lastSynced = document.getElementById('last-synced-label');
+
+        if (headerDot) headerDot.className = `w-2 h-2 rounded-full ${dot}`;
+        if (headerLabel) headerLabel.textContent = label;
+        if (sidebarDot) sidebarDot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${dot}`;
+        if (cardDot) cardDot.className = `w-2 h-2 rounded-full ${dot}`;
+        if (cardStatus) cardStatus.textContent = label;
+        if (settingsDot) settingsDot.className = `w-2.5 h-2.5 rounded-full ${dot}`;
+        if (settingsText) settingsText.textContent = label;
+
+        if (status === 'synced') {
+          const ts = message || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          if (cardSub) cardSub.textContent = `Last synced ${ts}`;
+          if (lastSynced) lastSynced.textContent = `Last synced: ${ts}`;
+          if (errBox) errBox.classList.add('hidden');
+        } else if (status === 'error') {
+          if (cardSub) cardSub.textContent = message || 'Check Firebase config';
+          if (errBox) errBox.classList.remove('hidden');
+          if (errDetail) errDetail.textContent = message || 'Unable to connect to Firestore.';
+        } else if (status === 'local') {
+          if (cardSub) cardSub.textContent = 'Click to enable Cloud Sync';
+          if (errBox) errBox.classList.add('hidden');
+        } else if (status === 'syncing') {
+          if (cardSub) cardSub.textContent = message || 'Updating cloud...';
+        }
+      }
+
+      function parseFirebaseConfig(raw) {
+        const text = (raw || '').trim();
+        if (!text) throw new Error('Please paste your firebaseConfig object.');
+        // Extract the object literal inside { ... } even if user pasted "const firebaseConfig = { ... };"
+        const start = text.indexOf('{');
+        const end = text.lastIndexOf('}');
+        if (start === -1 || end === -1 || end <= start) {
+          throw new Error('Could not find a valid { ... } configuration object.');
+        }
+        let body = text.slice(start, end + 1);
+        try {
+          return JSON.parse(body);
+        } catch (_) {
+          // Convert JS object literal keys & single quotes into valid JSON safely
+          const normalized = body
+            .replace(/\/\/.*$/gm, '')
+            .replace(/\/\*[\s\S]*?\*\//g, '')
+            .replace(/,\s*([}\]])/g, '$1')
+            .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+            .replace(/'([^'\\]*(?:\\.[^'\\]*)*)'/g, '"$1"');
+          return JSON.parse(normalized);
+        }
+      }
+
+      function getWorkspaceDocRef() {
+        if (!fbDb) return null;
+        if (fbUser && fbUser.uid) {
+          return fbDb.collection('scholarpulse_users').doc(fbUser.uid);
+        }
+        const safeId = (fbWorkspaceId || 'default-thesis').replace(/[^a-zA-Z0-9_-]/g, '-');
+        return fbDb.collection('scholarpulse_workspaces').doc(safeId);
+      }
+
+      function updateAuthUI() {
+        const badge = document.getElementById('auth-user-badge');
+        const outPanel = document.getElementById('auth-signed-out-panel');
+        const inPanel = document.getElementById('auth-signed-in-panel');
+        const emailSpan = document.getElementById('auth-user-email');
+        if (fbUser) {
+          if (badge) {
+            badge.textContent = 'Signed In';
+            badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800';
+          }
+          if (outPanel) outPanel.classList.add('hidden');
+          if (inPanel) inPanel.classList.remove('hidden');
+          if (emailSpan) emailSpan.textContent = fbUser.email || fbUser.uid;
+        } else {
+          if (badge) {
+            badge.textContent = 'Not signed in';
+            badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+          }
+          if (outPanel) outPanel.classList.remove('hidden');
+          if (inPanel) inPanel.classList.add('hidden');
+        }
+      }
+
+      function attachWorkspaceListener() {
+        if (fbUnsubscribe) {
+          fbUnsubscribe();
+          fbUnsubscribe = null;
+        }
+        const docRef = getWorkspaceDocRef();
+        if (!docRef) return;
+        fbUnsubscribe = docRef.onSnapshot(
+          snap => {
+            if (!snap.exists) {
+              pushToCloud(true);
+              return;
+            }
+            const remote = snap.data();
+            const remoteTs = typeof remote.updatedAt === 'number' ? remote.updatedAt : 0;
+            const localTs = typeof state.updatedAt === 'number' ? state.updatedAt : 0;
+            if (remoteTs > localTs) {
+              applyCloudPayload(remote);
+              setSyncStatus('synced');
+            } else {
+              setSyncStatus('synced');
+            }
+          },
+          err => {
+            console.error('Firestore listener error:', err);
+            setSyncStatus('error', err.message || 'Realtime listener failed');
+          }
+        );
+      }
+
+      function buildCloudPayload() {
+        return {
+          library: state.library,
+          collections: state.collections,
+          matrix: state.matrix,
+          draftSections: state.draftSections,
+          citedIds: state.citedIds,
+          updatedAt: state.updatedAt || Date.now(),
+        };
+      }
+
+      function applyCloudPayload(data) {
+        if (!data || typeof data !== 'object') return;
+        fbApplyingRemote = true;
+        try {
+          if (Array.isArray(data.library)) state.library = data.library;
+          if (Array.isArray(data.collections) && data.collections.length) state.collections = data.collections;
+          if (Array.isArray(data.matrix)) state.matrix = data.matrix;
+          if (Array.isArray(data.draftSections) && data.draftSections.length) state.draftSections = data.draftSections;
+          if (Array.isArray(data.citedIds)) state.citedIds = data.citedIds;
+          state.updatedAt = typeof data.updatedAt === 'number' ? data.updatedAt : Date.now();
+          saveState(true);
+          renderMatrix();
+          renderLibrary();
+          renderDraftBuilder();
+          renderCitationManager();
+          if (currentResults.length) renderSearchResults();
+        } finally {
+          fbApplyingRemote = false;
+        }
+      }
+
+      function scheduleCloudPush() {
+        if (!fbDb) return;
+        clearTimeout(fbPushTimer);
+        setSyncStatus('syncing', 'Saving changes...');
+        fbPushTimer = setTimeout(() => {
+          pushToCloud(true);
+        }, 1200);
+      }
+
+      async function pushToCloud(silent = false) {
+        const docRef = getWorkspaceDocRef();
+        if (!docRef) {
+          if (!silent) showToast('Connect Firebase first.', 'warning');
+          return;
+        }
+        try {
+          setSyncStatus('syncing', 'Pushing to cloud...');
+          await docRef.set(buildCloudPayload(), { merge: true });
+          setSyncStatus('synced');
+          if (!silent) showToast('Workspace pushed to Firebase!');
+        } catch (err) {
+          console.error('Firestore push error:', err);
+          setSyncStatus('error', err.message || 'Push failed');
+          if (!silent) showToast(`Sync push failed: ${err.message}`, 'error');
+        }
+      }
+
+      async function pullFromCloud(silent = false) {
+        const docRef = getWorkspaceDocRef();
+        if (!docRef) {
+          if (!silent) showToast('Connect Firebase first.', 'warning');
+          return;
+        }
+        try {
+          setSyncStatus('syncing', 'Pulling from cloud...');
+          const snap = await docRef.get();
+          if (snap.exists) {
+            applyCloudPayload(snap.data());
+            setSyncStatus('synced');
+            if (!silent) showToast('Workspace pulled from Firebase!');
+          } else {
+            await pushToCloud(true);
+            if (!silent) showToast('No cloud backup yet — pushed current workspace.', 'info');
+          }
+        } catch (err) {
+          console.error('Firestore pull error:', err);
+          setSyncStatus('error', err.message || 'Pull failed');
+          if (!silent) showToast(`Sync pull failed: ${err.message}`, 'error');
+        }
+      }
+
+      function disconnectFirebase(clearSaved = true) {
+        if (fbUnsubscribe) {
+          fbUnsubscribe();
+          fbUnsubscribe = null;
+        }
+        if (fbAuthUnsubscribe) {
+          fbAuthUnsubscribe();
+          fbAuthUnsubscribe = null;
+        }
+        clearTimeout(fbPushTimer);
+        fbDb = null;
+        fbAuth = null;
+        fbUser = null;
+        updateAuthUI();
+        if (clearSaved) {
+          try { localStorage.removeItem(FB_CONFIG_KEY); } catch (_) {}
+        }
+        setSyncStatus('local');
+        if (clearSaved) showToast('Disconnected from Firebase Cloud Sync', 'info');
+      }
+
+      async function connectFirebase(configObj, workspaceId, saveConfig = true) {
+        if (typeof firebase === 'undefined' || !firebase.firestore) {
+          setSyncStatus('error', 'Firebase SDK failed to load. Check your internet connection.');
+          return;
+        }
+        if (!configObj || !configObj.apiKey || !configObj.projectId) {
+          setSyncStatus('error', 'firebaseConfig must include at least apiKey and projectId.');
+          return;
+        }
+
+        try {
+          setSyncStatus('syncing', 'Connecting...');
+          if (fbUnsubscribe) {
+            fbUnsubscribe();
+            fbUnsubscribe = null;
+          }
+          if (fbAuthUnsubscribe) {
+            fbAuthUnsubscribe();
+            fbAuthUnsubscribe = null;
+          }
+          fbWorkspaceId = (workspaceId || 'default-thesis').trim() || 'default-thesis';
+
+          // Initialize or reuse named Firebase app instance so user can change config cleanly
+          const appName = `sp_${configObj.projectId}`;
+          const existingApp = firebase.apps.find(a => a.name === appName);
+          fbApp = existingApp || firebase.initializeApp(configObj, appName);
+          fbDb = fbApp.firestore();
+          fbAuth = typeof fbApp.auth === 'function' ? fbApp.auth() : null;
+
+          if (saveConfig) {
+            try {
+              localStorage.setItem(FB_CONFIG_KEY, JSON.stringify({ config: configObj, workspaceId: fbWorkspaceId }));
+            } catch (_) {}
+          }
+
+          if (fbAuth) {
+            fbAuthUnsubscribe = fbAuth.onAuthStateChanged(user => {
+              fbUser = user || null;
+              updateAuthUI();
+              attachWorkspaceListener();
+            });
+          } else {
+            attachWorkspaceListener();
+          }
+
+          showToast(`Connected to Cloud Sync (${fbWorkspaceId})!`);
+        } catch (err) {
+          console.error('Firebase connect error:', err);
+          setSyncStatus('error', err.message || 'Connection failed');
+          showToast(`Connection failed: ${err.message}`, 'error');
+        }
+      }
+
+      function initSavedFirebase() {
+        try {
+          const raw = localStorage.getItem(FB_CONFIG_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          if (saved && saved.config) {
+            const wsInput = document.getElementById('firebase-workspace-id');
+            const cfgInput = document.getElementById('firebase-config-input');
+            if (wsInput) wsInput.value = saved.workspaceId || 'default-thesis';
+            if (cfgInput) cfgInput.value = JSON.stringify(saved.config, null, 2);
+            connectFirebase(saved.config, saved.workspaceId || 'default-thesis', false);
+          }
+        } catch (e) {
+          console.warn('Could not restore Firebase config:', e);
+        }
+      }
+      // ============================================================
+      // 2. SAMPLE DATASET (Offline / Demo Fallback)
+      // ============================================================
+      const DEMO_PAPERS = [
+        {
+          id: 'demo_1',
+          title: 'Artificial Intelligence, Automation, and the Future of Human Capital Value',
+          authors: ['Acemoglu, D.', 'Restrepo, P.'],
+          year: 2024,
+          venue: 'Quarterly Journal of Economics',
+          citations: 1420,
+          type: 'article',
+          isOpenAccess: true,
+          url: 'https://doi.org/10.1093/qje/demo001',
+          doi: '10.1093/qje/demo001',
+          abstract: 'This paper examines how AI-driven automation reshapes labor demand and human capital returns across high-skill and routine occupations. Our empirical analysis finds that while automation displaces routine tasks and reduces wage premiums for standardized skills, it simultaneously creates new complementary tasks that significantly increase productivity and long-term human capital value for workers who adapt to AI-augmented workflows. Overall, net effects are mixed and depend heavily on institutional reskilling investments.',
+          stance: 'mixed'
+        },
+        {
+          id: 'demo_2',
+          title: 'Does Working from Home Work? Evidence from a Large Randomized Controlled Trial',
+          authors: ['Bloom, N.', 'Han, R.', 'Liang, J.'],
+          year: 2024,
+          venue: 'Nature',
+          citations: 890,
+          type: 'article',
+          isOpenAccess: true,
+          url: 'https://doi.org/10.1038/s41586-demo002',
+          doi: '10.1038/s41586-demo002',
+          abstract: 'We conducted a six-month randomized controlled trial involving 1,612 employees to evaluate the causal impact of hybrid remote work. Results demonstrate a significant improvement in job satisfaction and a 33% reduction in quit rates, with no decrease in performance reviews or promotions. Hybrid work produced clear benefits for retention and modest gains in employee productivity.',
+          stance: 'yes'
+        },
+        {
+          id: 'demo_3',
+          title: 'Generative AI at Work: Productivity and Skill Compression Effects',
+          authors: ['Brynjolfsson, E.', 'Li, D.', 'Raymond, L. R.'],
+          year: 2025,
+          venue: 'Review of Economics and Statistics',
+          citations: 612,
+          type: 'article',
+          isOpenAccess: false,
+          url: 'https://doi.org/10.1162/rest_demo003',
+          doi: '10.1162/rest_demo003',
+          abstract: 'Studying the staggered deployment of a generative AI assistant across 5,000 customer support agents, we find that access to AI increases worker productivity by an average of 14% issues resolved per hour, and by 34% for novice and low-skilled workers. The findings provide strong positive evidence that AI tools accelerate tacit knowledge transfer and enhance human performance.',
+          stance: 'yes'
+        },
+        {
+          id: 'demo_4',
+          title: 'Remote Work and Declining Innovation: Risks of Spatial Separation in R&D Teams',
+          authors: ['Lin, Y.', 'Frey, C. B.', 'Wu, L.'],
+          year: 2023,
+          venue: 'Nature Human Behaviour',
+          citations: 475,
+          type: 'article',
+          isOpenAccess: true,
+          url: 'https://doi.org/10.1038/s41562-demo004',
+          doi: '10.1038/s41562-demo004',
+          abstract: 'Analyzing 20 million research articles and 4 million patent applications, we show that remote scientific teams consistently experience a decrease in breakthrough discoveries compared to on-site teams. Spatial distance reduces informal knowledge spillovers and conceptual integration, suggesting negative consequences for long-term disruptive innovation.',
+          stance: 'no'
+        },
+        {
+          id: 'demo_5',
+          title: 'A Meta-Analysis of Social Media Marketing Strategies in B2B Lead Generation',
+          authors: ['Wang, Z.', 'Kim, H. G.', 'Chen, L.'],
+          year: 2023,
+          venue: 'Industrial Marketing Management',
+          citations: 318,
+          type: 'review',
+          isOpenAccess: false,
+          url: 'https://doi.org/10.1016/j.indmarman.demo005',
+          doi: '10.1016/j.indmarman.demo005',
+          abstract: 'Synthesizing 68 empirical studies from 2012 to 2022, this meta-analysis investigates the relationship between localized social media marketing and B2B conversion rates. Results confirm a statistically significant positive effect on lead qualification and brand trust, particularly on LinkedIn and industry-specific digital communities.',
+          stance: 'yes'
+        },
+        {
+          id: 'demo_6',
+          title: 'Displacement Effects and Wage Polarization in Algorithmic Labor Markets',
+          authors: ['Autor, D.', 'Dorn, D.', 'Hanson, G.'],
+          year: 2022,
+          venue: 'Journal of Economic Perspectives',
+          citations: 780,
+          type: 'review',
+          isOpenAccess: true,
+          url: 'https://doi.org/10.1257/jep.demo006',
+          doi: '10.1257/jep.demo006',
+          abstract: 'We review two decades of evidence on technological displacement. Our findings indicate a persistent risk of downward wage pressure for middle-tier cognitive jobs exposed to algorithmic automation, challenging optimistic assumptions that new task creation always offsets worker displacement.',
+          stance: 'no'
+        },
+        {
+          id: 'demo_7',
+          title: 'Measuring Localization Effectiveness in Global B2B Digital Campaigns',
+          authors: ['Al-Mansoor, T.', 'Hassan, S.'],
+          year: 2024,
+          venue: 'International Journal of Research in Marketing',
+          citations: 145,
+          type: 'conference',
+          isOpenAccess: true,
+          url: 'https://doi.org/10.1016/j.ijresmar.demo007',
+          doi: '10.1016/j.ijresmar.demo007',
+          abstract: 'Using clickstream data from 120 multinational B2B campaigns, this study evaluates how cultural and linguistic localization influences conversion funnels. However, while localization benefits top-of-funnel engagement in emerging markets, its impact on final enterprise contract closure depends on sales-team alignment and pricing transparency.',
+          stance: 'mixed'
+        },
+        {
+          id: 'demo_8',
+          title: 'Framework for Evaluating Ethical Governance in Enterprise AI Systems',
+          authors: ['Floridi, L.', 'Cowls, J.'],
+          year: 2021,
+          venue: 'Harvard Data Science Review',
+          citations: 530,
+          type: 'article',
+          isOpenAccess: true,
+          url: 'https://doi.org/10.1162/99608f92.demo008',
+          doi: '10.1162/99608f92.demo008',
+          abstract: 'This conceptual paper introduces a unified five-principle taxonomy for auditing algorithmic systems in corporate environments. It outlines transparency protocols, accountability checkpoints, and dataset documentation standards required for compliant deployment across regulated industries.',
+          stance: 'neutral'
+        }
+      ];
+
+      // ============================================================
+      // 3. UTILITIES (Escaping, Toast, Clipboard, Download)
+      // ============================================================
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const colors = {
+          success: 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-800',
+          info: 'bg-[#4F46E5] text-white border-indigo-600',
+          warning: 'bg-amber-500 text-white border-amber-600',
+          error: 'bg-red-600 text-white border-red-700',
+        };
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg border transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.success}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+        setTimeout(() => {
+          toast.classList.add('translate-y-2', 'opacity-0');
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      }
+
+      function copyText(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard!')).catch(() => fallbackCopy(text));
+          } else {
+            fallbackCopy(text);
+          }
+        } catch (e) {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Copied to clipboard!');
+        } catch (err) {
+          showToast('Copy failed. Please select and copy manually.', 'error');
+        }
+        ta.remove();
+      }
+
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`Downloaded ${filename}`);
+      }
+
+      // ============================================================
+      // 4. NLP HELPERS (OpenAlex Abstract Reconstructor & Stance)
+      // ============================================================
+      function reconstructOpenAlexAbstract(invertedIndex) {
+        if (!invertedIndex || typeof invertedIndex !== 'object') return '';
+        const words = [];
+        for (const [word, positions] of Object.entries(invertedIndex)) {
+          if (Array.isArray(positions)) {
+            for (const pos of positions) {
+              words[pos] = word;
+            }
+          }
+        }
+        return words.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+      }
+
+      function classifyStance(title, abstract) {
+        const text = `${title || ''} ${abstract || ''}`.toLowerCase();
+        if (!text.trim()) return 'neutral';
+
+        const posCues = ['increase', 'improve', 'positive', 'significant', 'benefit', 'enhance', 'gain', 'boost', 'effective', 'higher', 'supports', 'growth', 'advantage'];
+        const negCues = ['decrease', 'reduce', 'negative', 'displace', 'risk', 'decline', 'lower', 'harm', 'loss', 'adverse', 'challenge', 'limit', 'worse'];
+        const mixCues = ['mixed', 'nuanced', 'depend', 'however', 'both', 'conditional', 'unclear', 'whereas', 'although', 'inconclusive', 'complex'];
+
+        let pos = 0, neg = 0, mix = 0;
+        posCues.forEach(c => { if (text.includes(c)) pos++; });
+        negCues.forEach(c => { if (text.includes(c)) neg++; });
+        mixCues.forEach(c => { if (text.includes(c)) mix++; });
+
+        if (mix >= 2 || (pos >= 2 && neg >= 2)) return 'mixed';
+        if (pos > neg && pos >= 1) return 'yes';
+        if (neg > pos && neg >= 1) return 'no';
+        return 'neutral';
+      }
+
+      function extractKeyTakeaway(abstract) {
+        if (!abstract) return 'No abstract available from source metadata.';
+        const sentences = abstract.match(/[^.!?]+[.!?]+/g) || [abstract];
+        // Prefer sentences with conclusion/result indicators
+        const indicator = sentences.find(s => /(result|find|show|demonstrate|suggest|confirm|conclude|indicate)/i.test(s));
+        const chosen = (indicator || sentences[sentences.length - 1] || abstract).trim();
+        return chosen.length > 220 ? chosen.slice(0, 217) + '...' : chosen;
+      }
+
+      function normalizePaperType(rawType) {
+        const t = String(rawType || '').toLowerCase();
+        if (t.includes('review') || t.includes('meta')) return 'review';
+        if (t.includes('conference') || t.includes('proceeding')) return 'conference';
+        if (t.includes('book') || t.includes('chapter')) return 'book';
+        return 'article';
+      }
+
+      function detectStudyDesign(paper) {
+        const text = `${paper.title || ''} ${paper.abstract || ''} ${paper.type || ''}`.toLowerCase();
+        if (/meta-analys|meta analys/.test(text)) return 'Meta-Analysis';
+        if (/systematic review|scoping review|literature review/.test(text) || paper.type === 'review') return 'Review';
+        if (/randomized controlled|randomised controlled|\brct\b|field experiment/.test(text)) return 'RCT';
+        if (/longitudinal|panel data|cohort|multi-year|staggered/.test(text)) return 'Longitudinal';
+        if (/cross-sectional|survey of|questionnaire/.test(text)) return 'Cross-Sectional';
+        if (/case study|qualitative|interview|ethnograph/.test(text)) return 'Qualitative';
+        return 'Empirical';
+      }
+
+      function normalizeTitleKey(title, year) {
+        const clean = String(title || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 64);
+        return clean ? `${clean}_${year || 0}` : '';
+      }
+
+      function deduplicateAndMergePapers(rawPapers) {
+        const map = new Map();
+        for (const p of rawPapers) {
+          const doiKey = p.doi ? `doi:${String(p.doi).toLowerCase().trim()}` : '';
+          const titleKey = normalizeTitleKey(p.title, p.year);
+          const matchKey = (doiKey && map.has(doiKey)) ? doiKey : (titleKey && map.has(titleKey) ? titleKey : (doiKey || titleKey || p.id));
+
+          if (!map.has(matchKey)) {
+            const copy = { ...p, sources: Array.isArray(p.sources) ? [...p.sources] : [p.source || 'OpenAlex'] };
+            map.set(matchKey, copy);
+            if (doiKey) map.set(doiKey, copy);
+            if (titleKey) map.set(titleKey, copy);
+          } else {
+            const existing = map.get(matchKey);
+            const incomingSources = Array.isArray(p.sources) ? p.sources : [p.source || 'Unknown'];
+            incomingSources.forEach(s => { if (s && !existing.sources.includes(s)) existing.sources.push(s); });
+            if ((p.abstract || '').length > (existing.abstract || '').length) existing.abstract = p.abstract;
+            if ((p.citations || 0) > (existing.citations || 0)) existing.citations = p.citations;
+            if (!existing.isOpenAccess && p.isOpenAccess) existing.isOpenAccess = true;
+            if ((!existing.doi || existing.doi === '') && p.doi) existing.doi = p.doi;
+            if ((p.authors || []).length > (existing.authors || []).length) existing.authors = p.authors;
+            if (existing.url === '#' && p.url && p.url !== '#') existing.url = p.url;
+            existing.stance = classifyStance(existing.title, existing.abstract);
+          }
+        }
+        return Array.from(new Set(map.values()));
+      }
+
+      function parseBibTeXOrCitation(raw) {
+        const text = (raw || '').trim();
+        if (!text) throw new Error('Please paste a BibTeX entry or citation text.');
+        const isBib = /@\w+\s*\{/.test(text);
+        if (isBib) {
+          const getField = (name) => {
+            const re = new RegExp(`${name}\\s*=\\s*(?:\\{([\\s\\S]*?)\\}|"([\\s\\S]*?)"|([^,\\n}]+))`, 'i');
+            const m = text.match(re);
+            return (m ? (m[1] || m[2] || m[3] || '') : '').replace(/\s+/g, ' ').trim();
+          };
+          const title = getField('title') || 'Imported Paper';
+          const rawAuth = getField('author') || 'Unknown Author';
+          const authors = rawAuth.split(/\s+and\s+/i).map(s => s.trim()).filter(Boolean);
+          const year = parseInt(getField('year'), 10) || new Date().getFullYear();
+          const venue = getField('journal') || getField('booktitle') || getField('publisher') || 'Google Scholar Import';
+          const doi = getField('doi').replace(/^https?:\/\/doi\.org\//i, '');
+          const url = getField('url') || (doi ? `https://doi.org/${doi}` : `https://scholar.google.com/scholar?q=${encodeURIComponent(title)}`);
+          const abstract = getField('abstract') || 'Imported via Google Scholar / BibTeX Quick Import.';
+          return {
+            id: `gs_${Date.now()}`,
+            title,
+            authors: authors.length ? authors : ['Unknown Author'],
+            year,
+            venue,
+            citations: 0,
+            type: 'article',
+            isOpenAccess: false,
+            url,
+            doi,
+            abstract,
+            stance: classifyStance(title, abstract),
+            sources: ['Google Scholar Import']
+          };
+        }
+        // Plain text citation fallback
+        const yearMatch = text.match(/\b(19|20)\d{2}\b/);
+        const year = yearMatch ? parseInt(yearMatch[0], 10) : new Date().getFullYear();
+        const title = text.length > 140 ? text.slice(0, 140) : text;
+        return {
+          id: `gs_${Date.now()}`,
+          title,
+          authors: ['Imported Author'],
+          year,
+          venue: 'Google Scholar Import',
+          citations: 0,
+          type: 'article',
+          isOpenAccess: false,
+          url: `https://scholar.google.com/scholar?q=${encodeURIComponent(title)}`,
+          doi: '',
+          abstract: text,
+          stance: classifyStance(title, text),
+          sources: ['Google Scholar Import']
+        };
+      }
+
+      // ============================================================
+      // 5. LIVE MULTI-SOURCE API FETCHING (OpenAlex + CrossRef + Semantic Scholar)
+      // ============================================================
+      async function fetchOpenAlex(query) {
+        const url = `https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=15&sort=cited_by_count:desc`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`OpenAlex HTTP ${res.status}`);
+        const data = await res.json();
+        const items = data.results || [];
+        return items.map((item, idx) => {
+          const abstract = reconstructOpenAlexAbstract(item.abstract_inverted_index);
+          const authors = (item.authorships || []).map(a => a.author?.display_name).filter(Boolean);
+          const venue = item.primary_location?.source?.display_name || 'Academic Publication';
+          const doi = item.doi ? item.doi.replace(/^https?:\/\/doi\.org\//i, '') : '';
+          return {
+            id: item.id || `oa_${idx}_${Date.now()}`,
+            title: item.display_name || item.title || 'Untitled Paper',
+            authors: authors.length ? authors : ['Unknown Author'],
+            year: item.publication_year || 0,
+            venue,
+            citations: item.cited_by_count || 0,
+            type: normalizePaperType(item.type),
+            isOpenAccess: Boolean(item.open_access?.is_oa),
+            url: item.doi || item.primary_location?.landing_page_url || item.id || '#',
+            doi,
+            abstract: abstract || 'No abstract indexed for this publication. Click the title to view the full record at the publisher.',
+            stance: classifyStance(item.display_name, abstract),
+            sources: ['OpenAlex']
+          };
+        });
+      }
+
+      async function fetchCrossRef(query) {
+        const url = `https://api.crossref.org/works?query=${encodeURIComponent(query)}&rows=15`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`CrossRef HTTP ${res.status}`);
+        const data = await res.json();
+        const items = data.message?.items || [];
+        return items.map((item, idx) => {
+          const title = Array.isArray(item.title) ? item.title[0] : (item.title || 'Untitled Paper');
+          const authors = (item.author || []).map(a => `${a.family || ''}${a.given ? ', ' + a.given[0] + '.' : ''}`.trim()).filter(Boolean);
+          const rawAbstract = item.abstract ? item.abstract.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+          const year = item.issued?.['date-parts']?.[0]?.[0] || item.created?.['date-parts']?.[0]?.[0] || 0;
+          const venue = Array.isArray(item['container-title']) ? item['container-title'][0] : 'Academic Publication';
+          const doi = item.DOI || '';
+          return {
+            id: doi ? `cr_${doi}` : `cr_${idx}_${Date.now()}`,
+            title,
+            authors: authors.length ? authors : ['Unknown Author'],
+            year,
+            venue: venue || 'Academic Publication',
+            citations: item['is-referenced-by-count'] || 0,
+            type: normalizePaperType(item.type),
+            isOpenAccess: Boolean(item.license && item.license.length > 0),
+            url: item.URL || (doi ? `https://doi.org/${doi}` : '#'),
+            doi,
+            abstract: rawAbstract || 'No abstract indexed for this CrossRef record.',
+            stance: classifyStance(title, rawAbstract),
+            sources: ['CrossRef']
+          };
+        });
+      }
+
+      async function fetchSemanticScholar(query) {
+        const url = `https://api.semanticscholar.org/graph/v1/paper/search?query=${encodeURIComponent(query)}&limit=12&fields=title,abstract,year,authors,venue,citationCount,isOpenAccess,openAccessPdf,externalIds,url,publicationTypes`;
+        const res = await fetch(url);
+        if (res.status === 429) throw new Error('Rate limited (429)');
+        if (!res.ok) throw new Error(`Semantic Scholar HTTP ${res.status}`);
+        const data = await res.json();
+        const items = data.data || [];
+        return items.map((item, idx) => {
+          const title = item.title || 'Untitled Paper';
+          const authors = (item.authors || []).map(a => a.name).filter(Boolean);
+          const abstract = item.abstract || '';
+          const doi = item.externalIds?.DOI || '';
+          const pdfUrl = item.openAccessPdf?.url || '';
+          return {
+            id: item.paperId ? `s2_${item.paperId}` : `s2_${idx}_${Date.now()}`,
+            title,
+            authors: authors.length ? authors : ['Unknown Author'],
+            year: item.year || 0,
+            venue: item.venue || 'Academic Publication',
+            citations: item.citationCount || 0,
+            type: normalizePaperType((item.publicationTypes || []).join(' ')),
+            isOpenAccess: Boolean(item.isOpenAccess || pdfUrl),
+            url: pdfUrl || item.url || (doi ? `https://doi.org/${doi}` : '#'),
+            doi,
+            abstract: abstract || 'No abstract indexed for this Semantic Scholar record.',
+            stance: classifyStance(title, abstract),
+            sources: ['Semantic Scholar']
+          };
+        });
+      }
+
+      function syncSourceChipsUI(source) {
+        const sel = document.getElementById('api-source-select');
+        if (sel) sel.value = source;
+        document.querySelectorAll('.source-chip').forEach(btn => {
+          const active = btn.dataset.sourceChip === source;
+          btn.className = `source-chip px-3 py-1.5 rounded-full text-xs border transition ${active ? 'font-semibold bg-[#4F46E5] text-white border-[#4F46E5]' : 'font-medium bg-white dark:bg-slate-900 border-[#E2E8F0] dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#4F46E5]'}`;
+        });
+      }
+
+      async function runSearch(query, forcedSource = null) {
+        const trimmed = (query || '').trim();
+        if (!trimmed) {
+          showToast('Please enter a research question or keyword.', 'warning');
+          return;
+        }
+        currentQuery = trimmed;
+        activeStanceFilter = 'all';
+        activeThemeFilter = '';
+        document.getElementById('search-input').value = trimmed;
+        switchTab('search');
+
+        const source = forcedSource || document.getElementById('api-source-select').value;
+        syncSourceChipsUI(source);
+
+        document.getElementById('search-welcome').classList.add('hidden');
+        document.getElementById('search-error').classList.add('hidden');
+        document.getElementById('consensus-card').classList.add('hidden');
+        document.getElementById('results-container').innerHTML = '';
+        document.getElementById('filter-bar').classList.add('hidden');
+        document.getElementById('source-banner').classList.add('hidden');
+        document.getElementById('per-source-status-bar').classList.add('hidden');
+        document.getElementById('search-loading').classList.remove('hidden');
+
+        try {
+          let results = [];
+          currentSourceStats = [];
+
+          if (source === 'demo') {
+            results = structuredClone(DEMO_PAPERS).map(p => ({ ...p, sources: ['Sample Dataset'] }));
+            currentSourceLabel = 'Sample Dataset (No Network)';
+            currentSourceStats = [{ name: 'Sample Dataset', ok: true, count: results.length }];
+          } else if (source === 'all') {
+            const tasks = [
+              { name: 'OpenAlex', fn: fetchOpenAlex(trimmed) },
+              { name: 'CrossRef', fn: fetchCrossRef(trimmed) },
+              { name: 'Semantic Scholar', fn: fetchSemanticScholar(trimmed) }
+            ];
+            const settled = await Promise.allSettled(tasks.map(t => t.fn));
+            let combined = [];
+            settled.forEach((res, i) => {
+              const name = tasks[i].name;
+              if (res.status === 'fulfilled') {
+                const arr = res.value || [];
+                combined = combined.concat(arr);
+                currentSourceStats.push({ name, ok: true, count: arr.length });
+              } else {
+                currentSourceStats.push({ name, ok: false, error: res.reason?.message || 'Unavailable' });
+              }
+            });
+            results = deduplicateAndMergePapers(combined);
+            if (!results.length) throw new Error('All sources returned 0 results or were rate-limited.');
+            currentSourceLabel = `All Sources (${results.length} unique after dedup)`;
+          } else if (source === 'crossref') {
+            const arr = await fetchCrossRef(trimmed);
+            results = deduplicateAndMergePapers(arr);
+            currentSourceStats = [{ name: 'CrossRef', ok: true, count: arr.length }];
+            currentSourceLabel = 'Live Data: CrossRef API';
+          } else if (source === 'semanticscholar') {
+            const arr = await fetchSemanticScholar(trimmed);
+            results = deduplicateAndMergePapers(arr);
+            currentSourceStats = [{ name: 'Semantic Scholar', ok: true, count: arr.length }];
+            currentSourceLabel = 'Live Data: Semantic Scholar API';
+          } else {
+            const arr = await fetchOpenAlex(trimmed);
+            results = deduplicateAndMergePapers(arr);
+            currentSourceStats = [{ name: 'OpenAlex', ok: true, count: arr.length }];
+            currentSourceLabel = 'Live Data: OpenAlex API';
+          }
+
+          currentResults = results;
+          document.getElementById('search-loading').classList.add('hidden');
+          renderPerSourceStatusBar(currentSourceStats, results.length);
+          showSourceBanner(currentSourceLabel, source === 'demo');
+          document.getElementById('filter-bar').classList.remove('hidden');
+          renderSearchResults();
+        } catch (err) {
+          console.error('Search failed:', err);
+          document.getElementById('search-loading').classList.add('hidden');
+          document.getElementById('search-error-msg').textContent = `Could not fetch live papers (${err.message}). You can retry or load the Sample Dataset.`;
+          document.getElementById('search-error').classList.remove('hidden');
+        }
+      }
+
+      function renderPerSourceStatusBar(stats, uniqueCount) {
+        const bar = document.getElementById('per-source-status-bar');
+        if (!stats || !stats.length) {
+          bar.classList.add('hidden');
+          return;
+        }
+        bar.classList.remove('hidden');
+        const pills = stats.map(s => {
+          if (s.ok) {
+            return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-medium"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${escapeHtml(s.name)}: <strong>${s.count}</strong></span>`;
+          }
+          return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-medium" title="${escapeHtml(s.error)}"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>${escapeHtml(s.name)}: ${escapeHtml(s.error)}</span>`;
+        }).join('');
+        bar.innerHTML = `<div class="flex flex-wrap items-center gap-2">${pills}</div><span class="font-bold text-[#1E293B] dark:text-white">${uniqueCount} unique after dedup</span>`;
+      }
+
+      function showSourceBanner(label, isDemo) {
+        const banner = document.getElementById('source-banner');
+        banner.classList.remove('hidden');
+        if (isDemo) {
+          banner.className = 'rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2';
+          banner.innerHTML = `<span><strong>${escapeHtml(label)}</strong> — Showing curated realistic thesis papers for instant preview.</span><button id="switch-live-btn" class="underline font-semibold">Switch to Live OpenAlex</button>`;
+          document.getElementById('switch-live-btn')?.addEventListener('click', () => {
+            document.getElementById('api-source-select').value = 'openalex';
+            runSearch(currentQuery, 'openalex');
+          });
+        } else {
+          banner.className = 'rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 px-4 py-2.5 text-xs font-medium flex items-center justify-between gap-2';
+          banner.innerHTML = `<span><strong>${escapeHtml(label)}</strong> — Real peer-reviewed metadata retrieved.</span><span>${currentResults.length} results</span>`;
+        }
+      }
+
+      // ============================================================
+      // 6. FILTERING, SORTING & CONSENSUS RENDERING
+      // ============================================================
+      function getFilteredResults() {
+        const yearMode = document.getElementById('filter-year').value;
+        const yearMin = parseInt(document.getElementById('filter-year-min').value, 10);
+        const yearMax = parseInt(document.getElementById('filter-year-max').value, 10);
+        const typeFilter = document.getElementById('filter-type').value;
+        const minCit = parseInt(document.getElementById('filter-min-citations').value, 10) || 0;
+        const oaOnly = document.getElementById('filter-oa').checked;
+        const sortBy = document.getElementById('sort-by').value;
+        const currentYear = new Date().getFullYear();
+
+        let filtered = currentResults.filter(p => {
+          if (oaOnly && !p.isOpenAccess) return false;
+          if (p.citations < minCit) return false;
+          if (typeFilter !== 'all' && p.type !== typeFilter) return false;
+          if (yearMode === '5' && p.year < currentYear - 5) return false;
+          if (yearMode === '10' && p.year < currentYear - 10) return false;
+          if (yearMode === 'custom') {
+            if (!isNaN(yearMin) && p.year < yearMin) return false;
+            if (!isNaN(yearMax) && p.year > yearMax) return false;
+          }
+          return true;
+        });
+
+        if (sortBy === 'citations') filtered.sort((a, b) => b.citations - a.citations);
+        else if (sortBy === 'recent') filtered.sort((a, b) => b.year - a.year);
+        return filtered;
+      }
+
+      function extractTopThemes(papers) {
+        const stopwords = new Set([
+          'the','and','for','that','this','with','from','are','was','were','have','has','had','not','but','can','will','their','they','more','than','into','also','been','about','such','between','which','when','where','while','both','some','most','other','these','those','only','over','after','before','study','studies','paper','research','results','findings','effect','effects','impact','using','used','based','data','analysis','model','approach','method','methods','work','show','shows','found','however','among','across','within','through','during','high','low','new','one','two','three'
+        ]);
+        const freq = new Map();
+        papers.forEach(p => {
+          const text = `${p.title || ''} ${p.abstract || ''}`.toLowerCase();
+          const tokens = text.match(/[a-z]{4,}/g) || [];
+          const seenInPaper = new Set();
+          tokens.forEach(tok => {
+            if (stopwords.has(tok) || seenInPaper.has(tok)) return;
+            seenInPaper.add(tok);
+            freq.set(tok, (freq.get(tok) || 0) + 1);
+          });
+        });
+        return Array.from(freq.entries())
+          .filter(([, count]) => count >= 2)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 12);
+      }
+
+      function analyzeResearchGaps(papers) {
+        const gaps = [];
+        const currentYear = new Date().getFullYear();
+        const recentCount = papers.filter(p => p.year >= currentYear - 3).length;
+        const recentRatio = Math.round((recentCount / papers.length) * 100);
+        if (recentRatio < 40) {
+          gaps.push(`<strong>Recency Gap:</strong> Only ${recentRatio}% of retrieved studies were published in the last 3 years — an opportunity for updated post-${currentYear - 3} empirical evidence.`);
+        }
+
+        const designs = papers.map(p => detectStudyDesign(p));
+        const rctCount = designs.filter(d => d === 'RCT').length;
+        const metaCount = designs.filter(d => d === 'Meta-Analysis').length;
+        if (rctCount === 0) {
+          gaps.push(`<strong>Causal Evidence Gap:</strong> No randomized controlled trials (RCTs) were detected among these ${papers.length} papers. Most findings rely on observational or secondary data.`);
+        }
+        if (metaCount === 0) {
+          gaps.push(`<strong>Synthesis Gap:</strong> No meta-analysis appeared in the top results, indicating room for quantitative effect-size synthesis in your Chapter 2.`);
+        }
+
+        const limitMentions = papers.filter(p => /limitation|small sample|future research|further research|limited generalizability|bias|inconclusive/i.test(p.abstract || '')).length;
+        if (limitMentions > 0) {
+          gaps.push(`<strong>Methodological Limitations:</strong> ${limitMentions} paper${limitMentions > 1 ? 's' : ''} explicitly flag sample-size, bias, or generalizability constraints calling for further research.`);
+        }
+
+        const yesCount = papers.filter(p => p.stance === 'yes').length;
+        const noCount = papers.filter(p => p.stance === 'no').length;
+        if (yesCount >= 1 && noCount >= 1) {
+          gaps.push(`<strong>Contradictory Findings:</strong> Both supportive (${yesCount}) and opposing (${noCount}) studies exist — examining moderating variables can define your thesis contribution.`);
+        }
+
+        if (!gaps.length) {
+          gaps.push(`<strong>Emerging Context Gap:</strong> Evaluate whether these findings generalize to your specific geographic region, industry sector, or target demographic.`);
+        }
+        return gaps.slice(0, 5);
+      }
+
+      const STANCE_META = {
+        yes: { label: 'Support / Yes', short: 'Yes', bg: 'bg-emerald-50 dark:bg-emerald-500/15', text: 'text-emerald-700 dark:text-emerald-300', border: 'border-emerald-200 dark:border-emerald-800', bar: 'bg-[#10B981]' },
+        mixed: { label: 'Mixed / Nuanced', short: 'Mixed', bg: 'bg-amber-50 dark:bg-amber-500/15', text: 'text-amber-700 dark:text-amber-300', border: 'border-amber-200 dark:border-amber-800', bar: 'bg-[#F59E0B]' },
+        no: { label: 'Oppose / No', short: 'No', bg: 'bg-red-50 dark:bg-red-500/15', text: 'text-red-700 dark:text-red-300', border: 'border-red-200 dark:border-red-800', bar: 'bg-[#EF4444]' },
+        neutral: { label: 'Neutral / Info', short: 'Neutral', bg: 'bg-slate-100 dark:bg-slate-800', text: 'text-slate-600 dark:text-slate-300', border: 'border-slate-200 dark:border-slate-700', bar: 'bg-slate-400' },
+      };
+
+      const STANCE_ORDER = ['yes', 'mixed', 'no', 'neutral'];
+
+      function renderSearchResults() {
+        const allFiltered = getFilteredResults();
+        const consensusCard = document.getElementById('consensus-card');
+        const container = document.getElementById('results-container');
+
+        if (!allFiltered.length) {
+          consensusCard.classList.add('hidden');
+          container.innerHTML = `<div class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-8 text-center text-sm text-slate-500">No papers match your current filters. Try adjusting the year range or minimum citations.</div>`;
+          return;
+        }
+
+        // Apply interactive stance & theme sub-filters to cards only (keep overview metrics anchored on full set)
+        const papers = allFiltered.filter(p => {
+          if (activeStanceFilter !== 'all' && p.stance !== activeStanceFilter) return false;
+          if (activeThemeFilter && !(`${p.title || ''} ${p.abstract || ''}`.toLowerCase().includes(activeThemeFilter))) return false;
+          return true;
+        });
+
+        // Update Consensus Card & Deep Topic Overview
+        consensusCard.classList.remove('hidden');
+        document.getElementById('consensus-query-title').textContent = `"${currentQuery}"`;
+        document.getElementById('consensus-paper-count').textContent = `${allFiltered.length} paper${allFiltered.length > 1 ? 's' : ''} analyzed`;
+
+        const validYears = allFiltered.map(p => p.year).filter(y => y > 1900);
+        const minYr = validYears.length ? Math.min(...validYears) : 'n/d';
+        const maxYr = validYears.length ? Math.max(...validYears) : 'n/d';
+        const totalCites = allFiltered.reduce((s, p) => s + (p.citations || 0), 0);
+        const avgCites = Math.round(totalCites / allFiltered.length);
+        const oaPct = Math.round((allFiltered.filter(p => p.isOpenAccess).length / allFiltered.length) * 100);
+        document.getElementById('overview-metrics-pills').innerHTML = `
+          <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">${minYr}–${maxYr}</span>
+          <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">${totalCites.toLocaleString()} total cites (avg ${avgCites})</span>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-medium">${oaPct}% Open Access</span>
+        `;
+
+        const counts = { yes: 0, mixed: 0, no: 0, neutral: 0 };
+        allFiltered.forEach(p => { counts[p.stance] = (counts[p.stance] || 0) + 1; });
+        const total = allFiltered.length;
+
+        document.getElementById('consensus-bar').innerHTML = STANCE_ORDER.map(key => {
+          const pct = (counts[key] / total) * 100;
+          if (pct <= 0) return '';
+          return `<div class="${STANCE_META[key].bar} h-full transition-all duration-300" style="width:${pct.toFixed(1)}%" title="${STANCE_META[key].label}: ${Math.round(pct)}%"></div>`;
+        }).join('');
+
+        document.getElementById('consensus-legend').innerHTML = [
+          `<button type="button" data-filter-stance="all" class="stance-filter-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition ${activeStanceFilter === 'all' ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900' : 'bg-white dark:bg-slate-800 border-[#E2E8F0] dark:border-slate-700 text-slate-600 dark:text-slate-300'}">All (${total})</button>`,
+          ...STANCE_ORDER.map(key => {
+            const pct = Math.round((counts[key] / total) * 100);
+            const active = activeStanceFilter === key;
+            return `<button type="button" data-filter-stance="${key}" class="stance-filter-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition ${active ? `${STANCE_META[key].bg} ${STANCE_META[key].text} ${STANCE_META[key].border} ring-1 ring-current` : 'bg-white dark:bg-slate-800 border-[#E2E8F0] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50'}"><span class="w-2 h-2 rounded-full ${STANCE_META[key].bar}"></span>${STANCE_META[key].short}: <strong>${pct}%</strong> <span class="opacity-70">(${counts[key]})</span></button>`;
+          })
+        ].join('');
+
+        // Executive Summary with clickable citations
+        const topCited = allFiltered.slice(0, 3);
+        const citeLinks = topCited.map((p, i) => `<button data-jump-idx="${i}" class="cite-jump inline-flex items-center text-[11px] font-sans font-bold text-[#4F46E5] dark:text-indigo-400 hover:underline px-0.5">[${i + 1}]</button>`);
+        const yesPct = Math.round((counts.yes / total) * 100);
+        const noPct = Math.round((counts.no / total) * 100);
+        const mixPct = Math.round((counts.mixed / total) * 100);
+        let leadSentence = '';
+        if (yesPct >= 50) leadSentence = `The retrieved literature leans <strong>supportive (${yesPct}%)</strong>, suggesting positive empirical evidence regarding your question.`;
+        else if (noPct >= 50) leadSentence = `The retrieved literature leans <strong>critical (${noPct}%)</strong>, highlighting risks, reductions, or opposing findings.`;
+        else leadSentence = `Evidence across the ${total} analyzed studies is <strong>nuanced or mixed</strong> (${yesPct}% support, ${mixPct}% mixed, ${noPct}% oppose).`;
+        const highlights = topCited.map((p, i) => {
+          const firstAuth = (p.authors[0] || 'Author').split(',')[0];
+          return `${escapeHtml(firstAuth)} (${p.year || 'n.d.'}) notes: "${escapeHtml(extractKeyTakeaway(p.abstract))}" ${citeLinks[i]}`;
+        }).join(' ');
+        document.getElementById('consensus-summary').innerHTML = `${leadSentence} Key highlights from top-cited sources include: ${highlights}`;
+
+        // Research Gaps
+        const gaps = analyzeResearchGaps(allFiltered);
+        document.getElementById('overview-gaps-list').innerHTML = gaps.map(g => `<li class="flex items-start gap-2"><span class="mt-1 w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span><span>${g}</span></li>`).join('');
+
+        // Study Quality & Methodology Breakdown
+        const designCounts = {};
+        allFiltered.forEach(p => {
+          const d = detectStudyDesign(p);
+          designCounts[d] = (designCounts[d] || 0) + 1;
+        });
+        const currentYear = new Date().getFullYear();
+        const recent5Pct = Math.round((allFiltered.filter(p => p.year >= currentYear - 5).length / total) * 100);
+        document.getElementById('overview-recency-label').textContent = `${recent5Pct}% last 5 yrs`;
+        document.getElementById('overview-methodology-bars').innerHTML = Object.entries(designCounts)
+          .sort((a, b) => b[1] - a[1])
+          .map(([design, count]) => {
+            const pct = Math.round((count / total) * 100);
+            return `
+              <div class="space-y-0.5">
+                <div class="flex justify-between text-slate-600 dark:text-slate-300"><span class="font-medium">${escapeHtml(design)}</span><span>${count} (${pct}%)</span></div>
+                <div class="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden"><div class="h-full rounded-full bg-[#4F46E5]" style="width:${pct}%"></div></div>
+              </div>
+            `;
+          }).join('');
+
+        // Key Themes & Concept Clusters
+        const themes = extractTopThemes(allFiltered);
+        const clearThemeBtn = document.getElementById('clear-theme-filter-btn');
+        clearThemeBtn.classList.toggle('hidden', !activeThemeFilter);
+        document.getElementById('overview-themes-container').innerHTML = themes.length
+          ? themes.map(([term, count]) => {
+              const active = activeThemeFilter === term;
+              return `<button type="button" data-theme-chip="${escapeHtml(term)}" class="theme-chip px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${active ? 'bg-[#4F46E5] text-white border-[#4F46E5]' : 'bg-white dark:bg-slate-800 border-[#E2E8F0] dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-[#4F46E5]'}">${escapeHtml(term)} <span class="opacity-65">(${count})</span></button>`;
+            }).join('')
+          : `<span class="text-xs text-slate-400">No recurring clusters detected.</span>`;
+
+        // Inline Evidence Matrix Preview (Top 6 papers)
+        const previewRows = allFiltered.slice(0, 6);
+        document.getElementById('overview-matrix-tbody').innerHTML = previewRows.map(p => {
+          const st = STANCE_META[p.stance] || STANCE_META.neutral;
+          const design = detectStudyDesign(p);
+          const firstAuth = (p.authors[0] || 'Author').split(',')[0];
+          const inMatrix = state.matrix.some(item => item.paperId === p.id);
+          return `
+            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 align-top">
+              <td class="p-2.5 font-medium text-slate-800 dark:text-slate-100">${escapeHtml(firstAuth)} (${p.year || 'n.d.'})<div class="text-[11px] text-slate-500 font-normal line-clamp-1">${escapeHtml(p.title)}</div></td>
+              <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-semibold text-slate-600 dark:text-slate-300">${escapeHtml(design)}</span></td>
+              <td class="p-2.5"><span class="px-2 py-0.5 rounded-full border text-[10px] font-semibold ${st.bg} ${st.text} ${st.border}">${st.short}</span></td>
+              <td class="p-2.5 text-right font-semibold text-slate-600 dark:text-slate-300">${(p.citations || 0).toLocaleString()}</td>
+              <td class="p-2.5 text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">${escapeHtml(extractKeyTakeaway(p.abstract))}</td>
+              <td class="p-2.5 text-center">
+                <button type="button" data-matrix-paper="${escapeHtml(p.id)}" class="matrix-paper-btn px-2 py-1 rounded-lg text-[10px] font-semibold border transition ${inMatrix ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300' : 'border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-[#4F46E5]'}">${inMatrix ? 'Added' : '+ Matrix'}</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        // Save snapshot for "Copy Overview to Draft"
+        lastOverviewSnapshot = {
+          query: currentQuery,
+          total,
+          yesPct, mixPct, noPct,
+          minYr, maxYr, totalCites, oaPct,
+          gaps: gaps.map(g => g.replace(/<[^>]+>/g, '')),
+          themes: themes.slice(0, 8).map(([t]) => t)
+        };
+
+        // Render Paper Cards
+        if (!papers.length) {
+          container.innerHTML = `<div class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-8 text-center text-sm text-slate-500">No papers match the selected stance/theme filter.</div>`;
+          return;
+        }
+
+        container.innerHTML = papers.map((p, idx) => {
+          const st = STANCE_META[p.stance] || STANCE_META.neutral;
+          const authorsStr = p.authors.length > 3
+            ? `${p.authors.slice(0, 3).join(', ')} +${p.authors.length - 3} more`
+            : p.authors.join(', ');
+          const isSaved = state.library.some(item => item.id === p.id);
+          const inMatrix = state.matrix.some(item => item.paperId === p.id);
+          const srcList = Array.isArray(p.sources) && p.sources.length ? p.sources : ['OpenAlex'];
+          const sourceBadge = srcList.length > 1
+            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-[#4F46E5] dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800" title="Matched across: ${escapeHtml(srcList.join(', '))}">${srcList.length} Sources (${escapeHtml(srcList.join(' + '))})</span>`
+            : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(srcList[0])}</span>`;
+          const gsCardUrl = `https://scholar.google.com/scholar?q=${encodeURIComponent(p.title)}`;
+
+          return `
+            <article id="paper-card-${idx}" data-paper-id="${escapeHtml(p.id)}" class="paper-card bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="flex-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                    <span class="text-[11px] font-bold text-slate-400">[${idx + 1}]</span>
+                    <button data-cycle-stance="${escapeHtml(p.id)}" title="Click to override stance" class="stance-btn inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${st.bg} ${st.text} ${st.border} hover:opacity-80 transition">
+                      <span class="w-1.5 h-1.5 rounded-full ${st.bar}"></span>
+                      ${st.label}
+                    </button>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(detectStudyDesign(p))}</span>
+                    ${sourceBadge}
+                    ${p.isOpenAccess ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">Open Access</span>` : ''}
+                  </div>
+                  <h3 class="text-base lg:text-lg font-bold font-serif text-[#1E293B] dark:text-white leading-snug">
+                    <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="hover:text-[#4F46E5] dark:hover:text-indigo-400 transition-colors">${escapeHtml(p.title)}</a>
+                  </h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    <span class="font-medium text-slate-700 dark:text-slate-300">${escapeHtml(authorsStr)}</span>
+                    · ${p.year || 'n.d.'} · <span class="italic">${escapeHtml(p.venue)}</span>
+                  </p>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    ${p.citations.toLocaleString()} citations
+                  </span>
+                </div>
+              </div>
+
+              <!-- Key Takeaway -->
+              <div class="mt-3 px-3 py-2 rounded-lg bg-indigo-50/60 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-900/40 text-xs text-slate-700 dark:text-slate-200">
+                <span class="font-bold text-[#4F46E5] dark:text-indigo-300">Key Takeaway:</span> ${escapeHtml(extractKeyTakeaway(p.abstract))}
+              </div>
+
+              <!-- Abstract (Collapsible) -->
+              <div class="mt-2.5">
+                <p class="abstract-text text-xs text-slate-600 dark:text-slate-300 font-serif leading-relaxed line-clamp-2">${escapeHtml(p.abstract)}</p>
+                <button class="toggle-abstract-btn text-[11px] font-semibold text-[#4F46E5] dark:text-indigo-400 hover:underline mt-1">Show more</button>
+              </div>
+
+              <!-- Action Buttons -->
+              <div class="mt-4 pt-3 border-t border-[#E2E8F0] dark:border-slate-800 flex flex-wrap items-center gap-2">
+                <button data-save-paper="${escapeHtml(p.id)}" class="save-paper-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition ${isSaved ? 'bg-indigo-50 dark:bg-indigo-500/15 border-indigo-200 dark:border-indigo-800 text-[#4F46E5] dark:text-indigo-300' : 'bg-white dark:bg-slate-800 border-[#E2E8F0] dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'}">
+                  <svg class="w-3.5 h-3.5" fill="${isSaved ? 'currentColor' : 'none'}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
+                  ${isSaved ? 'Saved' : 'Save to Library'}
+                </button>
+                <button data-cite-paper="${escapeHtml(p.id)}" class="cite-paper-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                  Copy Citation
+                </button>
+                <button data-matrix-paper="${escapeHtml(p.id)}" class="matrix-paper-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition ${inMatrix ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300' : 'border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'}">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                  ${inMatrix ? 'In Matrix' : 'Add to Matrix'}
+                </button>
+                <a href="${escapeHtml(gsCardUrl)}" target="_blank" rel="noopener noreferrer" class="ml-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-[#4285F4] hover:bg-slate-50 dark:hover:bg-slate-800 transition" title="View on Google Scholar (Cited by / related versions)">
+                  <span>GS</span>
+                  <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                </a>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      // ============================================================
+      // 7. CITATION FORMATTING (APA, MLA, Chicago, Harvard, BibTeX)
+      // ============================================================
+      function formatAuthorsAPA(authors) {
+        if (!authors || !authors.length) return 'Unknown Author';
+        if (authors.length === 1) return authors[0];
+        if (authors.length === 2) return `${authors[0]} & ${authors[1]}`;
+        return `${authors.slice(0, -1).join(', ')}, & ${authors[authors.length - 1]}`;
+      }
+
+      function formatCitation(paper, style = 'apa') {
+        const authors = paper.authors || ['Unknown Author'];
+        const firstAuth = (authors[0] || 'Unknown').split(',')[0];
+        const year = paper.year || 'n.d.';
+        const title = paper.title || 'Untitled';
+        const venue = paper.venue || 'Academic Publication';
+        const doi = paper.doi ? `https://doi.org/${paper.doi}` : (paper.url || '');
+
+        switch (style) {
+          case 'apa':
+            return `${formatAuthorsAPA(authors)} (${year}). ${title}. ${venue}. ${doi}`.trim();
+          case 'mla':
+            return `${authors.join(', ')}. "${title}." ${venue}, ${year}${doi ? ', ' + doi : ''}.`;
+          case 'chicago':
+            return `${authors.join(', ')}. ${year}. "${title}." ${venue}. ${doi}`.trim();
+          case 'harvard':
+            return `${formatAuthorsAPA(authors)} (${year}) '${title}', ${venue}. Available at: ${doi}`;
+          case 'bibtex': {
+            const key = `${firstAuth.replace(/[^a-zA-Z]/g, '')}${year}`;
+            return `@article{${key},\n  title={${title}},\n  author={${authors.join(' and ')}},\n  journal={${venue}},\n  year={${year}}${paper.doi ? `,\n  doi={${paper.doi}}` : ''}\n}`;
+          }
+          default:
+            return `${formatAuthorsAPA(authors)} (${year}). ${title}. ${venue}.`;
+        }
+      }
+
+      function openCitationModal(paper) {
+        activeCitationPaper = paper;
+        const modal = document.getElementById('citation-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setCitationModalStyle('apa');
+      }
+
+      function setCitationModalStyle(style) {
+        if (!activeCitationPaper) return;
+        document.getElementById('citation-modal-text').value = formatCitation(activeCitationPaper, style);
+        document.querySelectorAll('#citation-modal-tabs .cit-tab').forEach(btn => {
+          const active = btn.dataset.style === style;
+          btn.className = `cit-tab px-3 py-1.5 text-xs font-medium rounded-lg ${active ? 'bg-[#4F46E5] text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}`;
+        });
+      }
+
+      // ============================================================
+      // 8. LITERATURE MATRIX
+      // ============================================================
+      function renderMatrix() {
+        const filter = document.getElementById('matrix-stance-filter').value;
+        const tbody = document.getElementById('matrix-tbody');
+        const empty = document.getElementById('matrix-empty');
+        const rows = state.matrix.filter(r => filter === 'all' || r.stance === filter);
+
+        if (!rows.length) {
+          tbody.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        tbody.innerHTML = rows.map(row => {
+          const st = STANCE_META[row.stance] || STANCE_META.neutral;
+          return `
+            <tr data-row-id="${escapeHtml(row.id)}" class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 align-top">
+              <td class="p-2.5"><div contenteditable="true" data-field="citation" class="outline-none focus:bg-indigo-50/50 dark:focus:bg-slate-800 p-1 rounded font-medium text-slate-800 dark:text-slate-100">${escapeHtml(row.citation)}</div></td>
+              <td class="p-2.5"><div contenteditable="true" data-field="year" class="outline-none focus:bg-indigo-50/50 dark:focus:bg-slate-800 p-1 rounded">${escapeHtml(row.year)}</div></td>
+              <td class="p-2.5"><div contenteditable="true" data-field="methodology" class="outline-none focus:bg-indigo-50/50 dark:focus:bg-slate-800 p-1 rounded capitalize">${escapeHtml(row.methodology)}</div></td>
+              <td class="p-2.5"><div contenteditable="true" data-field="findings" class="outline-none focus:bg-indigo-50/50 dark:focus:bg-slate-800 p-1 rounded">${escapeHtml(row.findings)}</div></td>
+              <td class="p-2.5"><div contenteditable="true" data-field="limitations" class="outline-none focus:bg-indigo-50/50 dark:focus:bg-slate-800 p-1 rounded text-slate-600 dark:text-slate-300">${escapeHtml(row.limitations)}</div></td>
+              <td class="p-2.5"><div contenteditable="true" data-field="relevance" class="outline-none focus:bg-indigo-50/50 dark:focus:bg-slate-800 p-1 rounded text-slate-600 dark:text-slate-300">${escapeHtml(row.relevance)}</div></td>
+              <td class="p-2.5">
+                <select data-field="stance" class="matrix-stance-select w-full text-[11px] font-semibold px-2 py-1 rounded-lg border ${st.bg} ${st.text} ${st.border}">
+                  <option value="yes" ${row.stance === 'yes' ? 'selected' : ''}>Yes / Support</option>
+                  <option value="mixed" ${row.stance === 'mixed' ? 'selected' : ''}>Mixed</option>
+                  <option value="no" ${row.stance === 'no' ? 'selected' : ''}>No / Oppose</option>
+                  <option value="neutral" ${row.stance === 'neutral' ? 'selected' : ''}>Neutral</option>
+                </select>
+              </td>
+              <td class="p-2.5 text-center">
+                <button data-delete-row="${escapeHtml(row.id)}" class="p-1 text-slate-400 hover:text-red-600 transition" title="Delete row">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // ============================================================
+      // 9. LIBRARY & COLLECTIONS
+      // ============================================================
+      function renderLibrary() {
+        const bar = document.getElementById('library-collections-bar');
+        const list = document.getElementById('library-list');
+        const empty = document.getElementById('library-empty');
+        const q = (document.getElementById('library-search-input').value || '').toLowerCase().trim();
+
+        const cols = ['All', ...state.collections];
+        bar.innerHTML = cols.map(c => {
+          const active = activeCollectionFilter === c;
+          const count = c === 'All' ? state.library.length : state.library.filter(p => p.collection === c).length;
+          return `<button data-col-filter="${escapeHtml(c)}" class="col-pill px-3 py-1.5 rounded-full text-xs font-medium border transition ${active ? 'bg-[#4F46E5] text-white border-[#4F46E5]' : 'bg-white dark:bg-slate-900 border-[#E2E8F0] dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#4F46E5]'}">${escapeHtml(c)} <span class="opacity-75">(${count})</span></button>`;
+        }).join('');
+
+        const filtered = state.library.filter(p => {
+          if (activeCollectionFilter !== 'All' && p.collection !== activeCollectionFilter) return false;
+          if (q && !(`${p.title} ${p.authors.join(' ')} ${p.notes || ''}`.toLowerCase().includes(q))) return false;
+          return true;
+        });
+
+        if (!filtered.length) {
+          list.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        list.innerHTML = filtered.map(p => {
+          const st = STANCE_META[p.stance] || STANCE_META.neutral;
+          return `
+            <div data-lib-id="${escapeHtml(p.id)}" class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl p-4 shadow-sm space-y-2.5">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-500/15 text-[#4F46E5] dark:text-indigo-300">${escapeHtml(p.collection || 'To Read')}</span>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded border ${st.bg} ${st.text} ${st.border}">${st.short}</span>
+                  </div>
+                  <h4 class="text-sm font-bold font-serif text-[#1E293B] dark:text-white">${escapeHtml(p.title)}</h4>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${escapeHtml(p.authors.join(', '))} (${p.year || 'n.d.'}) · ${escapeHtml(p.venue)}</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button data-lib-cite="${escapeHtml(p.id)}" class="px-2.5 py-1 text-[11px] font-medium rounded-lg border border-[#E2E8F0] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Cite</button>
+                  <button data-lib-remove="${escapeHtml(p.id)}" class="px-2.5 py-1 text-[11px] font-medium rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30">Remove</button>
+                </div>
+              </div>
+              <textarea data-lib-note="${escapeHtml(p.id)}" rows="2" placeholder="Add personal thesis notes or annotations..." class="lib-note-input w-full text-xs p-2.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 focus:outline-none focus:ring-1 focus:ring-[#4F46E5]">${escapeHtml(p.notes || '')}</textarea>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ============================================================
+      // 10. THESIS OUTLINE & DRAFT BUILDER
+      // ============================================================
+      function countWords(text) {
+        const trimmed = (text || '').trim();
+        return trimmed ? trimmed.split(/\s+/).length : 0;
+      }
+
+      function renderDraftBuilder() {
+        const container = document.getElementById('draft-sections-container');
+        let total = 0;
+
+        container.innerHTML = state.draftSections.map(sec => {
+          const wc = countWords(sec.content);
+          total += wc;
+          return `
+            <div data-sec-id="${escapeHtml(sec.id)}" class="bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 rounded-xl shadow-sm overflow-hidden">
+              <button data-toggle-sec="${escapeHtml(sec.id)}" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
+                <span class="text-sm font-bold text-[#1E293B] dark:text-white">${escapeHtml(sec.title)}</span>
+                <span class="flex items-center gap-3">
+                  <span class="text-[11px] font-medium text-slate-500">${wc} words</span>
+                  <svg class="w-4 h-4 text-slate-400 transform transition-transform ${sec.open ? 'rotate-180' : ''}" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </span>
+              </button>
+              <div class="${sec.open ? 'block' : 'hidden'} px-4 pb-4 space-y-2 border-t border-[#E2E8F0] dark:border-slate-800 pt-3">
+                <div class="flex justify-end">
+                  <button data-open-insert-cite="${escapeHtml(sec.id)}" class="px-2.5 py-1 text-[11px] font-semibold text-[#4F46E5] dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-500/10 hover:bg-indigo-100 rounded-lg transition">+ Insert Cited Reference</button>
+                </div>
+                <textarea data-sec-textarea="${escapeHtml(sec.id)}" rows="6" placeholder="Start drafting ${escapeHtml(sec.title)}..." class="draft-textarea w-full text-sm font-serif p-3 rounded-lg border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#4F46E5]">${escapeHtml(sec.content)}</textarea>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('draft-total-words').textContent = total.toLocaleString();
+        document.getElementById('badge-word-count').textContent = `${total}w`;
+
+        const refList = document.getElementById('draft-references-list');
+        const citedPapers = state.citedIds.map(id => state.library.find(p => p.id === id)).filter(Boolean);
+        if (!citedPapers.length) {
+          refList.innerHTML = `<p class="italic text-slate-400">Insert a citation into any section above to populate this list.</p>`;
+        } else {
+          refList.innerHTML = citedPapers.map(p => `<p>${escapeHtml(formatCitation(p, 'apa'))}</p>`).join('');
+        }
+      }
+
+      // ============================================================
+      // 11. CITATION MANAGER
+      // ============================================================
+      function renderCitationManager() {
+        const style = document.getElementById('citation-manager-style').value;
+        const output = document.getElementById('citation-manager-output');
+        if (!state.library.length) {
+          output.textContent = 'Your library is currently empty. Save papers from Research Search to generate formatted bibliographies here.';
+          return;
+        }
+        output.textContent = state.library.map(p => formatCitation(p, style)).join(style === 'bibtex' ? '\n\n' : '\n\n');
+      }
+
+      // ============================================================
+      // 12. NAVIGATION & THEME
+      // ============================================================
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        document.getElementById(`tab-${tabName}`)?.classList.remove('hidden');
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.dataset.tab === tabName;
+          btn.className = `nav-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${active ? 'bg-indigo-50 text-[#4F46E5] dark:bg-indigo-500/10 dark:text-indigo-400' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`;
+        });
+
+        if (tabName === 'matrix') renderMatrix();
+        if (tabName === 'library') renderLibrary();
+        if (tabName === 'draft') renderDraftBuilder();
+        if (tabName === 'citations') renderCitationManager();
+
+        // Close mobile sidebar
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('sidebar-backdrop').classList.add('hidden');
+      }
+
+      function updateSidebarBadges() {
+        document.getElementById('badge-matrix-count').textContent = state.matrix.length;
+        document.getElementById('badge-library-count').textContent = state.library.length;
+        const totalWords = state.draftSections.reduce((sum, s) => sum + countWords(s.content), 0);
+        document.getElementById('badge-word-count').textContent = `${totalWords}w`;
+      }
+
+      function applyTheme(theme) {
+        const html = document.documentElement;
+        if (theme === 'dark') {
+          html.classList.add('dark');
+          document.getElementById('theme-label').textContent = 'Light Mode';
+        } else {
+          html.classList.remove('dark');
+          document.getElementById('theme-label').textContent = 'Dark Mode';
+        }
+        state.theme = theme;
+        saveState();
+      }
+
+      // ============================================================
+      // 13. EVENT LISTENERS (Delegated & Clean)
+      // ============================================================
+      document.addEventListener('DOMContentLoaded', () => {
+        applyTheme(state.theme);
+        updateSidebarBadges();
+        initSavedFirebase();
+
+        // ============================================================
+        // PWA: Dynamic Web App Manifest & Install Prompt
+        // ============================================================
+        (function setupPWA() {
+          const iconDataUrl = document.getElementById('pwa-icon')?.href || '';
+          const manifest = {
+            name: 'ScholarPulse — AI Academic Research Assistant',
+            short_name: 'ScholarPulse',
+            description: 'Consensus meter, multi-source academic search, Literature Matrix, and Thesis Draft Builder.',
+            start_url: location.href,
+            display: 'standalone',
+            background_color: '#F8FAFC',
+            theme_color: '#4F46E5',
+            icons: iconDataUrl ? [{ src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' }] : []
+          };
+          const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          const manifestLink = document.createElement('link');
+          manifestLink.rel = 'manifest';
+          manifestLink.href = URL.createObjectURL(manifestBlob);
+          document.head.appendChild(manifestLink);
+
+          let deferredInstallPrompt = null;
+          const installBtn = document.getElementById('pwa-install-btn');
+          window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            if (installBtn) {
+              installBtn.classList.remove('hidden');
+              installBtn.classList.add('flex');
+            }
+          });
+          installBtn?.addEventListener('click', async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            installBtn.classList.add('hidden');
+            installBtn.classList.remove('flex');
+          });
+        })();
+
+        // Quick-open Cloud Sync & Settings from header pill or sidebar card
+        document.getElementById('header-sync-pill')?.addEventListener('click', () => switchTab('settings'));
+        document.getElementById('sidebar-sync-card')?.addEventListener('click', () => switchTab('settings'));
+
+        // Firebase Sync Settings actions
+        document.getElementById('fb-connect-btn')?.addEventListener('click', () => {
+          try {
+            const rawCfg = document.getElementById('firebase-config-input').value;
+            const wsId = document.getElementById('firebase-workspace-id').value.trim() || 'default-thesis';
+            const parsed = parseFirebaseConfig(rawCfg);
+            connectFirebase(parsed, wsId, true);
+          } catch (err) {
+            setSyncStatus('error', err.message);
+            showToast(err.message, 'error');
+          }
+        });
+        document.getElementById('fb-push-btn')?.addEventListener('click', () => pushToCloud(false));
+        document.getElementById('fb-pull-btn')?.addEventListener('click', () => pullFromCloud(false));
+        document.getElementById('fb-disconnect-btn')?.addEventListener('click', () => disconnectFirebase(true));
+
+        // Account Auth (Email/Password Sign In, Sign Up, Sign Out)
+        document.getElementById('auth-signin-btn')?.addEventListener('click', async () => {
+          if (!fbAuth) return showToast('Connect your Firebase config below first.', 'warning');
+          const email = document.getElementById('auth-email-input').value.trim();
+          const pass = document.getElementById('auth-password-input').value;
+          if (!email || !pass) return showToast('Enter both email and password.', 'warning');
+          try {
+            await fbAuth.signInWithEmailAndPassword(email, pass);
+            document.getElementById('auth-password-input').value = '';
+            showToast('Signed in! Syncing your private workspace...');
+          } catch (err) {
+            setSyncStatus('error', err.message);
+            showToast(err.message, 'error');
+          }
+        });
+        document.getElementById('auth-signup-btn')?.addEventListener('click', async () => {
+          if (!fbAuth) return showToast('Connect your Firebase config below first.', 'warning');
+          const email = document.getElementById('auth-email-input').value.trim();
+          const pass = document.getElementById('auth-password-input').value;
+          if (!email || pass.length < 6) return showToast('Enter a valid email and password (6+ chars).', 'warning');
+          try {
+            await fbAuth.createUserWithEmailAndPassword(email, pass);
+            document.getElementById('auth-password-input').value = '';
+            showToast('Account created and signed in!');
+          } catch (err) {
+            setSyncStatus('error', err.message);
+            showToast(err.message, 'error');
+          }
+        });
+        document.getElementById('auth-signout-btn')?.addEventListener('click', async () => {
+          if (!fbAuth) return;
+          try {
+            await fbAuth.signOut();
+            showToast('Signed out.', 'info');
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        });
+
+        // Manual Workspace JSON Backup & Restore
+        document.getElementById('backup-export-btn')?.addEventListener('click', () => {
+          const payload = JSON.stringify(buildCloudPayload(), null, 2);
+          downloadFile(`scholarpulse_backup_${new Date().toISOString().slice(0, 10)}.json`, payload, 'application/json');
+        });
+        document.getElementById('backup-import-input')?.addEventListener('change', e => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            try {
+              const imported = JSON.parse(ev.target.result);
+              imported.updatedAt = Date.now();
+              applyCloudPayload(imported);
+              if (fbDb) scheduleCloudPush();
+              showToast('Workspace backup restored!');
+            } catch (err) {
+              showToast('Invalid JSON backup file.', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Mobile sidebar controls
+        document.getElementById('open-sidebar-btn').addEventListener('click', () => {
+          document.getElementById('sidebar').classList.remove('-translate-x-full');
+          document.getElementById('sidebar-backdrop').classList.remove('hidden');
+        });
+        document.getElementById('close-sidebar-btn').addEventListener('click', () => {
+          document.getElementById('sidebar').classList.add('-translate-x-full');
+          document.getElementById('sidebar-backdrop').classList.add('hidden');
+        });
+        document.getElementById('sidebar-backdrop').addEventListener('click', () => {
+          document.getElementById('sidebar').classList.add('-translate-x-full');
+          document.getElementById('sidebar-backdrop').classList.add('hidden');
+        });
+
+        // Theme toggle
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+          applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+        });
+
+        // Nav buttons
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Search form
+        document.getElementById('search-form').addEventListener('submit', e => {
+          e.preventDefault();
+          runSearch(document.getElementById('search-input').value);
+        });
+
+        // Starter chips
+        document.querySelectorAll('.starter-chip').forEach(chip => {
+          chip.addEventListener('click', () => runSearch(chip.dataset.query));
+        });
+
+        // Multi-source chips & dropdown sync
+        document.querySelectorAll('.source-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            const src = chip.dataset.sourceChip;
+            syncSourceChipsUI(src);
+            if (currentQuery) runSearch(currentQuery, src);
+          });
+        });
+        document.getElementById('api-source-select')?.addEventListener('change', e => {
+          syncSourceChipsUI(e.target.value);
+          if (currentQuery) runSearch(currentQuery, e.target.value);
+        });
+
+        // Google Scholar direct launcher & Quick Import modal
+        document.getElementById('open-google-scholar-btn')?.addEventListener('click', () => {
+          const q = (document.getElementById('search-input').value || currentQuery || '').trim();
+          const yearMode = document.getElementById('filter-year').value;
+          const now = new Date().getFullYear();
+          let url = `https://scholar.google.com/scholar?q=${encodeURIComponent(q)}`;
+          if (yearMode === '5') url += `&as_ylo=${now - 5}`;
+          else if (yearMode === '10') url += `&as_ylo=${now - 10}`;
+          else if (yearMode === 'custom') {
+            const minY = document.getElementById('filter-year-min').value;
+            const maxY = document.getElementById('filter-year-max').value;
+            if (minY) url += `&as_ylo=${encodeURIComponent(minY)}`;
+            if (maxY) url += `&as_yhi=${encodeURIComponent(maxY)}`;
+          }
+          window.open(url, '_blank', 'noopener,noreferrer');
+        });
+        document.getElementById('open-gs-import-btn')?.addEventListener('click', () => {
+          const m = document.getElementById('gs-import-modal');
+          m.classList.remove('hidden');
+          m.classList.add('flex');
+        });
+        document.getElementById('gs-import-confirm-btn')?.addEventListener('click', () => {
+          try {
+            const raw = document.getElementById('gs-import-textarea').value;
+            const paper = parseBibTeXOrCitation(raw);
+            state.library.unshift({ ...paper, collection: 'To Read', notes: 'Imported via Google Scholar / BibTeX Quick Import.' });
+            if (document.getElementById('gs-import-also-matrix').checked) {
+              const firstAuth = (paper.authors[0] || 'Author').split(',')[0];
+              state.matrix.unshift({
+                id: `mat_${Date.now()}`,
+                paperId: paper.id,
+                citation: `${firstAuth} (${paper.year || 'n.d.'})`,
+                year: String(paper.year || ''),
+                methodology: detectStudyDesign(paper),
+                findings: extractKeyTakeaway(paper.abstract),
+                limitations: 'Click to add gap/limitation...',
+                relevance: 'Imported from Google Scholar',
+                stance: paper.stance
+              });
+            }
+            currentResults = [paper, ...currentResults];
+            saveState();
+            if (currentResults.length) renderSearchResults();
+            document.getElementById('gs-import-textarea').value = '';
+            document.getElementById('gs-import-modal').classList.add('hidden');
+            document.getElementById('gs-import-modal').classList.remove('flex');
+            showToast('Paper imported to Library & Matrix!');
+          } catch (err) {
+            showToast(err.message || 'Could not parse BibTeX.', 'error');
+          }
+        });
+
+        // Overview dashboard controls
+        document.getElementById('toggle-overview-collapse-btn')?.addEventListener('click', e => {
+          const body = document.getElementById('overview-collapsible-body');
+          const hidden = body.classList.toggle('hidden');
+          e.currentTarget.textContent = hidden ? 'Expand' : 'Collapse';
+        });
+        document.getElementById('jump-full-matrix-btn')?.addEventListener('click', () => switchTab('matrix'));
+        document.getElementById('clear-theme-filter-btn')?.addEventListener('click', () => {
+          activeThemeFilter = '';
+          renderSearchResults();
+        });
+        document.getElementById('copy-overview-to-draft-btn')?.addEventListener('click', () => {
+          if (!lastOverviewSnapshot) return showToast('Run a search first.', 'warning');
+          const snap = lastOverviewSnapshot;
+          const litSec = state.draftSections.find(s => s.id === 'sec_lit') || state.draftSections[0];
+          const block = [
+            `### Topic Overview: "${snap.query}"`,
+            `Analyzed ${snap.total} studies (${snap.minYr}–${snap.maxYr}, ${snap.totalCites.toLocaleString()} total citations, ${snap.oaPct}% Open Access).`,
+            `Consensus breakdown: ${snap.yesPct}% Support, ${snap.mixPct}% Mixed, ${snap.noPct}% Oppose.`,
+            `Key Themes: ${snap.themes.join(', ')}.`,
+            `Identified Research Gaps:\n` + snap.gaps.map(g => `- ${g}`).join('\n')
+          ].join('\n\n');
+          litSec.content = litSec.content ? `${litSec.content}\n\n${block}` : block;
+          litSec.open = true;
+          saveState();
+          renderDraftBuilder();
+          switchTab('draft');
+          showToast('Overview sent to Thesis Draft Builder!');
+        });
+
+        // Demo / Retry buttons
+        document.getElementById('try-demo-btn').addEventListener('click', () => {
+          syncSourceChipsUI('demo');
+          runSearch('Effect of AI automation on employment and human capital', 'demo');
+        });
+        document.getElementById('fallback-demo-btn').addEventListener('click', () => {
+          syncSourceChipsUI('demo');
+          runSearch(currentQuery || 'Effect of AI automation on employment and human capital', 'demo');
+        });
+        document.getElementById('retry-search-btn').addEventListener('click', () => runSearch(currentQuery));
+
+        // Filters & Sorting
+        ['filter-year', 'filter-year-min', 'filter-year-max', 'filter-type', 'filter-min-citations', 'filter-oa', 'sort-by'].forEach(id => {
+          document.getElementById(id).addEventListener('change', () => {
+            if (id === 'filter-year') {
+              const showCustom = document.getElementById('filter-year').value === 'custom';
+              const box = document.getElementById('custom-year-inputs');
+              box.classList.toggle('hidden', !showCustom);
+              box.classList.toggle('flex', showCustom);
+            }
+            if (currentResults.length) renderSearchResults();
+          });
+        });
+
+        // Delegated clicks inside Search Results & Consensus Card
+        document.getElementById('tab-search').addEventListener('click', e => {
+          // Interactive stance filter pills
+          const stancePill = e.target.closest('.stance-filter-pill');
+          if (stancePill) {
+            activeStanceFilter = stancePill.dataset.filterStance;
+            renderSearchResults();
+            return;
+          }
+
+          // Interactive theme cluster chips
+          const themeChip = e.target.closest('.theme-chip');
+          if (themeChip) {
+            const term = themeChip.dataset.themeChip;
+            activeThemeFilter = activeThemeFilter === term ? '' : term;
+            renderSearchResults();
+            return;
+          }
+
+          // Jump to citation
+          const jumpBtn = e.target.closest('.cite-jump');
+          if (jumpBtn) {
+            const idx = jumpBtn.dataset.jumpIdx;
+            const card = document.getElementById(`paper-card-${idx}`);
+            if (card) {
+              card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              card.classList.remove('citation-highlight');
+              void card.offsetWidth;
+              card.classList.add('citation-highlight');
+            }
+            return;
+          }
+
+          // Cycle stance override
+          const stanceBtn = e.target.closest('.stance-btn');
+          if (stanceBtn) {
+            const id = stanceBtn.dataset.cycleStance;
+            const paper = currentResults.find(p => p.id === id);
+            if (paper) {
+              const nextIdx = (STANCE_ORDER.indexOf(paper.stance) + 1) % STANCE_ORDER.length;
+              paper.stance = STANCE_ORDER[nextIdx];
+              renderSearchResults();
+              showToast(`Stance updated to "${STANCE_META[paper.stance].label}"`, 'info');
+            }
+            return;
+          }
+
+          // Toggle abstract
+          const toggleAbs = e.target.closest('.toggle-abstract-btn');
+          if (toggleAbs) {
+            const p = toggleAbs.previousElementSibling;
+            const collapsed = p.classList.toggle('line-clamp-2');
+            toggleAbs.textContent = collapsed ? 'Show more' : 'Collapse';
+            return;
+          }
+
+          // Save to Library modal
+          const saveBtn = e.target.closest('.save-paper-btn');
+          if (saveBtn) {
+            pendingSavePaperId = saveBtn.dataset.savePaper;
+            const sel = document.getElementById('collection-modal-select');
+            sel.innerHTML = state.collections.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+            const modal = document.getElementById('collection-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            return;
+          }
+
+          // Copy Citation modal
+          const citeBtn = e.target.closest('.cite-paper-btn');
+          if (citeBtn) {
+            const paper = currentResults.find(p => p.id === citeBtn.dataset.citePaper);
+            if (paper) openCitationModal(paper);
+            return;
+          }
+
+          // Add to Matrix
+          const matBtn = e.target.closest('.matrix-paper-btn');
+          if (matBtn) {
+            const paper = currentResults.find(p => p.id === matBtn.dataset.matrixPaper);
+            if (paper && !state.matrix.some(r => r.paperId === paper.id)) {
+              const firstAuth = (paper.authors[0] || 'Author').split(',')[0];
+              state.matrix.push({
+                id: `mat_${Date.now()}`,
+                paperId: paper.id,
+                citation: `${firstAuth} et al. (${paper.year || 'n.d.'})`,
+                year: String(paper.year || ''),
+                methodology: paper.type,
+                findings: extractKeyTakeaway(paper.abstract),
+                limitations: 'Click to add gap/limitation...',
+                relevance: 'Supports Chapter 2 context',
+                stance: paper.stance
+              });
+              saveState();
+              renderSearchResults();
+              showToast('Added to Literature Matrix!');
+            } else {
+              showToast('Paper is already in your Literature Matrix.', 'info');
+            }
+          }
+        });
+
+        // Close modals
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const m = document.getElementById(btn.dataset.closeModal);
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+          });
+        });
+
+        // Citation Modal Tabs & Copy
+        document.querySelectorAll('#citation-modal-tabs .cit-tab').forEach(btn => {
+          btn.addEventListener('click', () => setCitationModalStyle(btn.dataset.style));
+        });
+        document.getElementById('citation-modal-copy-btn').addEventListener('click', () => {
+          copyText(document.getElementById('citation-modal-text').value);
+        });
+
+        // Save to Collection Confirm
+        document.getElementById('collection-modal-save-btn').addEventListener('click', () => {
+          const paper = currentResults.find(p => p.id === pendingSavePaperId);
+          const col = document.getElementById('collection-modal-select').value;
+          if (paper) {
+            const existing = state.library.find(item => item.id === paper.id);
+            if (existing) {
+              existing.collection = col;
+              showToast(`Moved to "${col}"`);
+            } else {
+              state.library.push({ ...paper, collection: col, notes: '' });
+              showToast(`Saved to "${col}"`);
+            }
+            saveState();
+            renderSearchResults();
+          }
+          document.getElementById('collection-modal').classList.add('hidden');
+          document.getElementById('collection-modal').classList.remove('flex');
+        });
+
+        // Literature Matrix events
+        document.getElementById('matrix-stance-filter').addEventListener('change', renderMatrix);
+        document.getElementById('matrix-add-row-btn').addEventListener('click', () => {
+          state.matrix.push({
+            id: `mat_${Date.now()}`,
+            paperId: null,
+            citation: 'Author (Year)',
+            year: String(new Date().getFullYear()),
+            methodology: 'Empirical',
+            findings: 'Enter key findings...',
+            limitations: 'Enter limitations...',
+            relevance: 'Enter relevance...',
+            stance: 'neutral'
+          });
+          saveState();
+          renderMatrix();
+          showToast('Custom row added');
+        });
+        document.getElementById('matrix-tbody').addEventListener('blur', e => {
+          const cell = e.target.closest('[contenteditable][data-field]');
+          if (!cell) return;
+          const tr = cell.closest('tr');
+          const row = state.matrix.find(r => r.id === tr.dataset.rowId);
+          if (row) {
+            row[cell.dataset.field] = cell.textContent.trim();
+            saveState();
+          }
+        }, true);
+        document.getElementById('matrix-tbody').addEventListener('change', e => {
+          if (e.target.classList.contains('matrix-stance-select')) {
+            const tr = e.target.closest('tr');
+            const row = state.matrix.find(r => r.id === tr.dataset.rowId);
+            if (row) {
+              row.stance = e.target.value;
+              saveState();
+              renderMatrix();
+            }
+          }
+        });
+        document.getElementById('matrix-tbody').addEventListener('click', e => {
+          const del = e.target.closest('[data-delete-row]');
+          if (del) {
+            state.matrix = state.matrix.filter(r => r.id !== del.dataset.deleteRow);
+            saveState();
+            renderMatrix();
+            showToast('Row removed');
+          }
+        });
+        document.getElementById('matrix-export-csv-btn').addEventListener('click', () => {
+          if (!state.matrix.length) return showToast('Matrix is empty.', 'warning');
+          const header = ['Citation', 'Year', 'Methodology', 'Key Findings', 'Limitations', 'Relevance', 'Stance'];
+          const csvRows = [header.join(',')];
+          state.matrix.forEach(r => {
+            const cols = [r.citation, r.year, r.methodology, r.findings, r.limitations, r.relevance, r.stance]
+              .map(v => `"${String(v || '').replace(/"/g, '""')}"`);
+            csvRows.push(cols.join(','));
+          });
+          downloadFile('scholarpulse_literature_matrix.csv', csvRows.join('\n'), 'text/csv;charset=utf-8;');
+        });
+
+        // Library events
+        document.getElementById('library-search-input').addEventListener('input', renderLibrary);
+        document.getElementById('library-new-collection-btn').addEventListener('click', () => {
+          const m = document.getElementById('new-col-modal');
+          m.classList.remove('hidden');
+          m.classList.add('flex');
+        });
+        document.getElementById('new-col-confirm-btn').addEventListener('click', () => {
+          const name = document.getElementById('new-col-input').value.trim();
+          if (name && !state.collections.includes(name)) {
+            state.collections.push(name);
+            saveState();
+            renderLibrary();
+            showToast(`Created "${name}"`);
+          }
+          document.getElementById('new-col-input').value = '';
+          document.getElementById('new-col-modal').classList.add('hidden');
+          document.getElementById('new-col-modal').classList.remove('flex');
+        });
+        document.getElementById('library-collections-bar').addEventListener('click', e => {
+          const pill = e.target.closest('.col-pill');
+          if (pill) {
+            activeCollectionFilter = pill.dataset.colFilter;
+            renderLibrary();
+          }
+        });
+        document.getElementById('library-list').addEventListener('click', e => {
+          const cite = e.target.closest('[data-lib-cite]');
+          if (cite) {
+            const p = state.library.find(item => item.id === cite.dataset.libCite);
+            if (p) openCitationModal(p);
+            return;
+          }
+          const rem = e.target.closest('[data-lib-remove]');
+          if (rem) {
+            state.library = state.library.filter(item => item.id !== rem.dataset.libRemove);
+            saveState();
+            renderLibrary();
+            showToast('Removed from library');
+          }
+        });
+        document.getElementById('library-list').addEventListener('input', e => {
+          if (e.target.classList.contains('lib-note-input')) {
+            const p = state.library.find(item => item.id === e.target.dataset.libNote);
+            if (p) {
+              p.notes = e.target.value;
+              saveState();
+            }
+          }
+        });
+
+        // Draft Builder events
+        document.getElementById('draft-sections-container').addEventListener('click', e => {
+          const toggle = e.target.closest('[data-toggle-sec]');
+          if (toggle) {
+            const sec = state.draftSections.find(s => s.id === toggle.dataset.toggleSec);
+            if (sec) {
+              sec.open = !sec.open;
+              saveState();
+              renderDraftBuilder();
+            }
+            return;
+          }
+          const insertBtn = e.target.closest('[data-open-insert-cite]');
+          if (insertBtn) {
+            activeDraftSectionId = insertBtn.dataset.openInsertCite;
+            const list = document.getElementById('insert-cite-list');
+            if (!state.library.length) {
+              list.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">No papers in your library yet. Save papers from Research Search first.</p>`;
+            } else {
+              list.innerHTML = state.library.map(p => {
+                const firstAuth = (p.authors[0] || 'Author').split(',')[0];
+                return `<button data-pick-cite="${escapeHtml(p.id)}" class="w-full text-left p-2.5 rounded-lg border border-[#E2E8F0] dark:border-slate-700 hover:border-[#4F46E5] hover:bg-indigo-50/40 dark:hover:bg-slate-800 transition">
+                  <div class="text-xs font-bold text-[#1E293B] dark:text-white">(${escapeHtml(firstAuth)}, ${p.year || 'n.d.'})</div>
+                  <div class="text-[11px] text-slate-500 truncate">${escapeHtml(p.title)}</div>
+                </button>`;
+              }).join('');
+            }
+            const m = document.getElementById('insert-cite-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+          }
+        });
+        document.getElementById('draft-sections-container').addEventListener('input', e => {
+          if (e.target.classList.contains('draft-textarea')) {
+            const sec = state.draftSections.find(s => s.id === e.target.dataset.secTextarea);
+            if (sec) {
+              sec.content = e.target.value;
+              saveState();
+              const total = state.draftSections.reduce((sum, s) => sum + countWords(s.content), 0);
+              document.getElementById('draft-total-words').textContent = total.toLocaleString();
+              document.getElementById('badge-word-count').textContent = `${total}w`;
+            }
+          }
+        });
+        document.getElementById('insert-cite-list').addEventListener('click', e => {
+          const pick = e.target.closest('[data-pick-cite]');
+          if (!pick) return;
+          const paper = state.library.find(p => p.id === pick.dataset.pickCite);
+          const sec = state.draftSections.find(s => s.id === activeDraftSectionId);
+          if (paper && sec) {
+            const firstAuth = (paper.authors[0] || 'Author').split(',')[0];
+            sec.content = `${sec.content}${sec.content.endsWith(' ') || !sec.content ? '' : ' '}(${firstAuth}, ${paper.year || 'n.d.'}) `;
+            if (!state.citedIds.includes(paper.id)) state.citedIds.push(paper.id);
+            saveState();
+            renderDraftBuilder();
+            showToast(`Inserted (${firstAuth}, ${paper.year || 'n.d.'})`);
+          }
+          document.getElementById('insert-cite-modal').classList.add('hidden');
+          document.getElementById('insert-cite-modal').classList.remove('flex');
+        });
+        document.getElementById('draft-export-md-btn').addEventListener('click', () => {
+          const parts = state.draftSections.map(s => `## ${s.title}\n\n${s.content || '*[No content yet]*'}`);
+          const cited = state.citedIds.map(id => state.library.find(p => p.id === id)).filter(Boolean);
+          if (cited.length) {
+            parts.push(`## References\n\n` + cited.map(p => `- ${formatCitation(p, 'apa')}`).join('\n'));
+          }
+          downloadFile('scholarpulse_thesis_draft.md', parts.join('\n\n---\n\n'), 'text/markdown;charset=utf-8;');
+        });
+
+        // Citation Manager events
+        document.getElementById('citation-manager-style').addEventListener('change', renderCitationManager);
+        document.getElementById('copy-all-citations-btn').addEventListener('click', () => {
+          copyText(document.getElementById('citation-manager-output').textContent);
+        });
+        document.querySelectorAll('.export-file-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (!state.library.length) return showToast('Library is empty.', 'warning');
+            const ext = btn.dataset.export;
+            const style = ext === 'bib' ? 'bibtex' : document.getElementById('citation-manager-style').value;
+            const content = state.library.map(p => formatCitation(p, style)).join('\n\n');
+            downloadFile(`scholarpulse_references.${ext}`, content, 'text/plain;charset=utf-8;');
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
