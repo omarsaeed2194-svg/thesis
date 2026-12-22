@@ -1,0 +1,169 @@
+{
+ "live": true,
+ "at": "2026-12-22T11:48:37.776Z",
+ "res": [
+  {
+   "n": 1,
+   "name": "Search 1 returns real papers, sources and data-as-of",
+   "ok": true,
+   "ev": [
+    "sources: OpenAlex 70 | Crossref rate-limited | Europe PMC 25 | Semantic Scholar rate-limited | CORE needs a server key",
+    "22 Dec 2026, 11:47",
+    "94 papers on screen | 5,168 total citations | 55 mean per paper | 76% open access | 93% since 2021 | 0 tagged by you",
+    "Bloom et al. (Nature) at position 1 of 94",
+    "1. Hybrid working from home improves retention without damaging performance",
+    "2. REMOTE AND HYBRID WORK AFTER COVID-19: EFFECTS ON PRODUCTIVITY AND EMPLOYEE RETENTION",
+    "3. Workplaces of Today and Tomorrow to Attract and Retain Top Talent: Challenges and Opportunities with Remote / Hybrid Practices",
+    "4. Employee Engagement and Organizational Productivity in the Era of Hybrid and Remote Work",
+    "5. Impact Of Hybrid Work Models On Employee Engagement, Retention, And Organizational Productivity",
+    "6. Hybrid Work Policies And Their Impact On Employee Productivity, Engagement, And Retention",
+    "7. A SYSTEMATIC LITERATURE REVIEW ON IMPACT OF HYBRID WORK CULTURE ON EMPLOYEE JOB ENGAGEMENT AND PRODUCTIVITY - A STUDY OF IT PROFESSIONALS IN KARNATAKA",
+    "8. The Influence of Working from Home vs. Working at the Office on Job Performance in a Hybrid Work Arrangement: A Diary Study"
+   ]
+  },
+  {
+   "n": 2,
+   "name": "Search 2 replaces the results and flags weak matches",
+   "ok": true,
+   "ev": [
+    "113 papers, 0 shared with search 1",
+    "1. The Influence of AI-Powered Adaptive Learning Platforms on Student Performance in Chinese Classrooms",
+    "2. Measuring Student Trust and Over-Reliance on AI Tutors: Implications for STEM Learning Outcomes",
+    "3. The impact of AI-tutors on the motivation and learning effectiveness of students",
+    "4. Generative AI-enhanced adaptive learning for improving student learning outcomes: a systematic literature review",
+    "5. Analysis of The Effect of Using Google Gemini as an AI Tutor on Students' Digital Literacy Skills and Learning Outcomes in Science and Social Sciences Subjects",
+    "6. The Impact of AI-Driven Personalized Learning and Intelligent Tutoring Systems on Student Engagement and Academic Achievement: Ethical Implications and the Digital Divide",
+    "order: 104 related, then 9 weak",
+    "Weakly related: 9 papers miss a core concept of your question"
+   ]
+  },
+  {
+   "n": 3,
+   "name": "Open access filter recomputes every figure",
+   "ok": true,
+   "ev": [
+    "before: 94 papers on screen | 5,168 total citations | 55 mean per paper | 76% open access | 93% since 2021 | 3 tagged by you",
+    "after:  71 / 94 papers on screen | 4,589 total citations | 64.6 mean per paper | 100% open access | 90% since 2021 | 2 tagged by you",
+    "consensus sample before n = 3 / 94, after n = 2 / 71"
+   ]
+  },
+  {
+   "n": 4,
+   "name": "Screening five papers moves the flow; included papers reach the library",
+   "ok": true,
+   "ev": [
+    "start: 95 records identified | 1 duplicates removed | 94 records to screen | 94 still undecided | 0 records screened | 0 excluded | 0 studies included",
+    "after i, i, 1, i, e: 95 records identified | 1 duplicates removed | 94 records to screen | 89 still undecided | 5 records screened | 2 excluded | 3 studies included",
+    "library: 3 papers",
+    "after undo: 95 records identified | 1 duplicates removed | 94 records to screen | 90 still undecided | 4 records screened | 1 excluded | 3 studies included"
+   ]
+  },
+  {
+   "n": 5,
+   "name": "Snowballing brings real references and citing works into the queue",
+   "ok": true,
+   "ev": [
+    "references: 21 records from OpenAlex; 2 already in this project.",
+    "The Increasing Dominance of Teams in Production of Knowledge | Does Working from Home Work? Evidence from a Chinese Experiment | Equivalence Testing for Psychological Research: A Tutorial | Why Working from Home Will Stick",
+    "citing: 25 records from OpenAlex; 0 already in this project.",
+    "Working Remotely? Selection, Treatment, and the Market for Remote Work | How working from home reshapes cities | Reimagining Urban Science: Scaling Causal Inference with Large Language Models | Return-to-Office Mandates",
+    "flow before 95 records identified | 1 duplicates removed | 94 records to screen | 89 still undecided | 5 records screened | 2 excluded | 3 studies included",
+    "flow after  120 records identified | 1 duplicates removed | 119 records to screen | 114 still undecided | 5 records screened | 2 excluded | 3 studies included"
+   ]
+  },
+  {
+   "n": 6,
+   "name": "Import reports added, duplicate and failed",
+   "ok": true,
+   "ev": [
+    "BibTeX: Import report / 1 added / Smith & Müller (2021) A Hand-Typed Test Entry About Telework Norms / 1 duplicate, merged with what you had / Hybrid working from home improves retention without damaging performance / 0 failed",
+    "DOIs: Import report / 1 added / Alpert et al. (2016) A Randomized Assessment of Online Learning / 0 duplicates, merged with what you had / 1 failed / 10.1234/this-doi-does-not-exist-000: Crossref has no record of this DOI"
+   ]
+  },
+  {
+   "n": 7,
+   "name": "Collections, comparison and citation style switching",
+   "ok": true,
+   "ev": [
+    "collections: All\n5, Chapter 1: Intro\n0, Chapter 2: Core Theory\n0, Methodology\n0, To Read\n0, Key trials\n2, Unsorted\n3",
+    "compare rows: Authors, Year, Venue, Citations, Access, Detected design, Stated sample, Your stance, Rubric score, Abstract, Notes",
+    "APA:  Hybrid work lowered quit rates in a large trial (Bloom et al., 2024) / References cited in this section / Bloom, N., Han, R., & Liang, J. (2024). Hybrid working from home improves retention without damaging performance. Nature, 630(8018), 920–925. https://doi.org/10.1038/s41586-024-07500-2",
+    "IEEE: Hybrid work lowered quit rates in a large trial [1] / References cited in this section / [1] N. Bloom, R. Han, and J. Liang, “Hybrid working from home improves retention without damaging performance,” Nature, vol. 630, no. 8018, pp. 920–925, 2024, doi: 10.1038/s41586-024-07500-2."
+   ]
+  },
+  {
+   "n": 8,
+   "name": "Copilot answers the prompt with three cited gaps",
+   "ok": true,
+   "ev": [
+    "Computed from your papers, no AI",
+    "Your tagged papers disagree / You tagged 2 as supporting and 1 as opposing. Angle: What explains the conflicting findings on hybrid remote work and employee productivity and retention? / Bloom et al. (2024) / Gapparova (2026)",
+    "Longitudinal evidence is thin / 5 of 90 papers with an abstract show longitudinal wording (panel, cohort, multi-wave). Angle: Does the effect of hybrid remote work on employee productivity and retention hold, fade or grow over time? / Arvindh (2022) / Lezcano et al. (2026) / Young et al. (2024)",
+    "Few designs support causal claims / 5 of 90 papers show trial, quasi-experimental or experimental wording. Angle: What is the causal effect of hybrid remote work on employee productivity and retention, tested with an experimental or quasi-experimental design? / Bloom et al. (2024) / Gapparova (2026) / Ashok Kumar & A (2026)"
+   ]
+  },
+  {
+   "n": 9,
+   "name": "Three effect sizes give a forest plot, pooled estimate, Q, tau² and I²",
+   "ok": true,
+   "ev": [
+    "Model\tEstimate\t95% CI\tp / Random effects (DerSimonian–Laird)\t0.30\t0.07, 0.53\t0.009 / Fixed effect (inverse variance)\t0.30\t0.18, 0.42\t< 0.001",
+    "7.68 Q (df 2, p = 0.021) 0.0296 τ² 74.0% I² (substantial)"
+   ]
+  },
+  {
+   "n": 10,
+   "name": "Claim checker separates supported from unsupported sentences",
+   "ok": true,
+   "ev": [
+    "Hybrid working reduced quit rates by one-third in a randomized control trial. / Supported / Best match: / Bloom et al. (2024) / similarity 99% / Copy with citation / Copy citation / “We found that hybrid working improved job satisfaction and reduced quit rates",
+    "Drinking green tea doubles the price of copper in winter. / Unsupported / Search for a source"
+   ]
+  },
+  {
+   "n": 11,
+   "name": "Reload keeps session, collections, library, draft, theme and language",
+   "ok": true,
+   "ev": [
+    "{\"q\":\"Does hybrid remote work increase employee productivity and retention?\",\"at\":1797940070154,\"n\":94,\"lib\":11,\"col\":[\"Chapter 1: Intro\",\"Chapter 2: Core Theory\",\"Methodology\",\"To Read\",\"Key trials\"],\"words\":[0,0,60,0,0,0],\"theme\":\"dark\",\"lang\":\"ar\",\"tags\":3}"
+   ]
+  },
+  {
+   "n": 12,
+   "name": "Arabic is fully right-to-left, and switching back is clean",
+   "ok": true,
+   "ev": [
+    "untranslated text by page: {}",
+    "method note: الطريقة: يُحسب الخطأ المعياري من عرض فترة الثقة، وتُجمّع النسب والارتباطات على المقياس الل",
+    "back: Meta-analysis"
+   ]
+  },
+  {
+   "n": 13,
+   "name": "Exports download with current data",
+   "ok": true,
+   "ev": [
+    "does-hybrid-remote-work-increase-employee-references.txt 197 bytes",
+    "does-hybrid-remote-work-increase-employee.docx 20392 bytes",
+    "does-hybrid-remote-work-increase-employee.bib 3610 bytes",
+    "does-hybrid-remote-work-increase-employee.ris 20056 bytes",
+    "does-hybrid-remote-work-increase-employee-matrix.csv 339 bytes",
+    "does-hybrid-remote-work-increase-employee-brief.md 5818 bytes",
+    "does-hybrid-remote-work-increase-employee-evidence.csv 32993 bytes",
+    "does-hybrid-remote-work-increase-employee.tex 1080 bytes",
+    "does-hybrid-remote-work-increase-employee.json 356754 bytes",
+    "does-hybrid-remote-work-increase-employee-slides.md 1425 bytes",
+    "does-hybrid-remote-work-increase-employee-prisma.csv 398 bytes"
+   ]
+  },
+  {
+   "n": 14,
+   "name": "No console errors and no sideways scrolling on a phone",
+   "ok": true,
+   "ev": [
+    "15 pages, 3 widths, 2 languages: no overflow",
+    "console errors: 0"
+   ]
+  }
+ ]
+}

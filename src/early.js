@@ -1,0 +1,2 @@
+// Runs before first paint so the saved theme and language never flash.
+try { var s = JSON.parse(localStorage.getItem('scholarpulse_v2') || localStorage.getItem('scholarpulse_v1') || '{}'), h = document.documentElement; h.dataset.theme = s.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); if (s.lang === 'ar') { h.lang = 'ar'; h.dir = 'rtl'; } } catch (e) { /* first visit */ }

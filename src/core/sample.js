@@ -1,0 +1,12 @@
+// Offline sample. The records are invented for demonstration: no DOIs, no links, marked "Sample data" everywhere.
+import { makePaper } from './papers.js';
+const R = [
+  ['Hybrid schedules and quit rates: a randomised trial (sample)', ['Sample, A.', 'Example, B.'], 2024, 'Sample Journal of Work', 'article', true, 'We ran a six-month randomised controlled trial with 1,200 employees. Hybrid remote work reduced quit rates by a third. Results show no significant effect on performance reviews or promotions.'],
+  ['Remote work and weaker knowledge flow in research teams (sample)', ['Placeholder, C.'], 2023, 'Sample Review of Innovation', 'article', true, 'Using panel data on 4,000 teams, we find that fully remote work is associated with a decline in breakthrough output. Lower productivity appears where tasks are interdependent.'],
+  ['Working from home and self-reported productivity: a survey (sample)', ['Mock, D.', 'Example, E.', 'Sample, F.'], 2021, 'Sample Management Letters', 'article', false, 'A cross-sectional survey of 640 employees shows that working from home is associated with higher self-reported productivity. Findings depend on home workspace quality and manager support.'],
+  ['Managing hybrid teams: an interview study (sample)', ['Placeholder, G.'], 2022, 'Sample Qualitative Studies', 'article', true, 'Drawing on interviews with 38 managers, this qualitative study finds mixed results: hybrid work helps retention of employees with long commutes, whereas coordination costs rise.'],
+  ['Telework and job performance: a meta-analysis (sample)', ['Mock, H.', 'Sample, I.'], 2020, 'Sample Psychology Review', 'review', false, 'This meta-analysis of 46 studies finds a small positive relationship between telework and job performance. Heterogeneity is high and moderated by telework intensity.'],
+  ['Flexible work policies in public agencies (sample)', ['Example, J.'], 2019, 'Sample Public Administration', 'article', null, ''],
+];
+export const sampleSession = () => ({ at: Date.now(), raw: R.length, stats: [{ source: 'Sample data', ok: true, count: R.length }], papers: R.map(([title, authors, year, venue, type, oa, abstract], i) => ({ ...makePaper({ id: `sample_${i}`, title, authors, year, venue, type, oa, abstract, sources: ['Sample data'] }), sample: true })) });
+export const SAMPLE_QUESTION = 'Does hybrid remote work increase employee productivity and retention?';
