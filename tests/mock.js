@@ -17,12 +17,19 @@ const inv = (s) => { if (!s) return null; const o = {}; s.split(' ').forEach((w,
 const oax = (p) => ({ id: `https://openalex.org/${p.id}`, doi: `https://doi.org/${p.doi}`, display_name: p.title, publication_year: p.year, type: 'article', cited_by_count: p.cites, open_access: { is_oa: p.oa }, primary_location: { source: { display_name: p.venue }, landing_page_url: `https://doi.org/${p.doi}` }, biblio: { volume: '10', issue: '2', first_page: '100', last_page: '120' }, authorships: p.au.map((a) => ({ author: { display_name: a }, countries: [p.cc], institutions: [{ display_name: `Mock University ${p.cc}` }] })), abstract_inverted_index: inv(p.abs), referenced_works: p.refs.map((r) => `https://openalex.org/${r}`), keywords: [{ display_name: p.title.split(' ')[0] }] });
 const crx = (p) => ({ DOI: p.doi, title: [p.title], author: p.au.map((a) => { const [g, ...f] = a.split(' '); return { given: g, family: f.join(' ') }; }), issued: { 'date-parts': [[p.year]] }, 'container-title': [p.venue], type: 'journal-article', 'is-referenced-by-count': p.cites, URL: `https://doi.org/${p.doi}`, volume: '10', issue: '2', page: '100-120' });
 const find = (q) => { const ai = /tutor|\bai\b/i.test(q); return T.filter((p) => (ai ? +p.id.slice(1) >= 9 || p.id === 'W5' : +p.id.slice(1) <= 8)); };
-export async function mockFetch(url) {
+export async function mockFetch(url, init) {
   const u = new URL(url), P = u.searchParams, J = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json' } }); await new Promise((r) => setTimeout(r, 120));
   if (u.host === 'api.openalex.org') { const f = P.get('filter') || ''; let r; if (P.get('search')) r = find(P.get('search')); else if (f.startsWith('doi:')) r = T.filter((p) => f.includes(p.doi)); else if (f.startsWith('ids.openalex:')) r = T.filter((p) => f.slice(13).split('|').includes(p.id)); else if (f.startsWith('cites:')) r = T.filter((p) => p.refs.includes(f.slice(6))); return J({ meta: { count: r.length }, results: r.map(oax) }); }
   if (u.host === 'api.crossref.org') { const m = /^\/works\/(.+)$/.exec(u.pathname); if (m) { const p = T.find((x) => x.doi === decodeURIComponent(m[1])); return p ? J({ message: crx(p) }) : J({}, 404); } const r = find(P.get('query.bibliographic')).slice(0, 7); return J({ message: { items: r.map(crx), 'total-results': r.length } }); }
   if (u.host === 'www.ebi.ac.uk') return J({ hitCount: 1, resultList: { result: /home|remote|hybrid/i.test(P.get('query')) ? [{ id: '1', source: 'MED', title: `${T[0].title}.`, authorString: 'Bloom N, Han R, Liang J.', pubYear: '2024', journalInfo: { journal: { title: 'Nature' }, volume: '630' }, pageInfo: '920-925', doi: T[0].doi, isOpenAccess: 'Y', citedByCount: 41, abstractText: T[0].abs }] : [] } });
   if (u.host === 'api.semanticscholar.org') return J({ message: 'Too Many Requests' }, 429);
-  if (u.host === 'generativelanguage.googleapis.com') return J({ candidates: [{ content: { parts: [{ text: '1. No long follow-up beyond two years [1].\n2. Few studies outside large firms [2].\n3. A made-up claim [99].' }] } }] });
+  if (u.host === 'generativelanguage.googleapis.com') {
+    const key = init?.headers?.['x-goog-api-key'], b = JSON.parse(init?.body || '{}'), ask = b.contents?.[0]?.parts?.[0]?.text || '';
+    if (key !== 'test') return J({ error: { code: 400, message: 'API key not valid. Please pass a valid API key.', status: 'INVALID_ARGUMENT', details: [{ reason: 'API_KEY_INVALID' }] } }, 400);
+    const say = (text) => J({ modelVersion: 'mock-model', candidates: [{ finishReason: 'STOP', content: { parts: [{ text }] } }] });
+    if (/single word: ready/.test(ask)) return say('ready'); if (/Improve the text below/.test(ask)) return say(`Improved: ${ask.split('Return only the improved text.')[1].trim()}`);
+    if (/Explain this paper/.test(ask)) return say('It studies hybrid work [1].');
+    return say('1. No long follow-up beyond two years [1].\n2. Few studies outside large firms [2].\n3. A made-up claim [99].');
+  }
   return J({}, 500);
 }

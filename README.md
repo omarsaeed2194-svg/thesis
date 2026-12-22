@@ -12,12 +12,14 @@ The app works with no environment variables. These optional ones widen coverage 
 
 | Name | What it does | Without it |
 |---|---|---|
-| `GEMINI_API_KEY` | AI answers in the Copilot, for every visitor | The Copilot answers with rules computed from your papers, labelled as not AI |
+| `GEMINI_API_KEY` | AI in the Copilot, Evidence, Gaps, Angle and model, Draft and paper details, for every visitor | The Copilot answers with rules computed from your papers, labelled as not AI; the other AI buttons explain how to connect |
 | `GEMINI_MODEL` | Overrides the default model name | `gemini-flash-latest` |
 | `OPENALEX_API_KEY` | OpenAlex's own daily allowance (free key) | A small shared allowance; the app says when it runs out |
 | `SEMANTIC_SCHOLAR_API_KEY` | Your own Semantic Scholar rate limit | Often shown as "rate-limited", because the keyless pool is shared by everyone |
 | `CORE_API_KEY` | Turns on CORE | CORE is shown as "needs a server key" |
 | `CONTACT_EMAIL` | Sent to Crossref and OpenAlex as polite contact | Nothing is sent |
+
+After adding or changing a key, redeploy: Vercel applies variables only to new deployments. Then use Settings, AI model, Test the connection. It makes one real call and names the cause if Google refuses.
 
 If you set `GEMINI_API_KEY`, anyone who can open the site can use your quota. `lib/guard.js` refuses calls from other sites and limits calls per address, but that limit lives in memory per function instance. For a public site, also set a spending cap with Google or turn on Vercel's deployment protection.
 
@@ -61,7 +63,7 @@ npm test
 LIVE=1 node tests/e2e.cjs
 ```
 
-`tests/server.js` stands in for Vercel. With `MOCK=1` it answers from invented records in `tests/mock.js`, so tests run offline; drop `LIVE=1` in that case. `tests/extra.cjs` covers migration, failure states, projects and versions. Behind an HTTP proxy, add `NODE_USE_ENV_PROXY=1` to the server.
+`tests/server.js` stands in for Vercel. With `MOCK=1` it answers from invented records in `tests/mock.js`, so tests run offline; drop `LIVE=1` in that case. `tests/extra.cjs` covers migration, failure states, projects and versions. `tests/ai.cjs` covers the AI features with a simulated model. Behind an HTTP proxy, add `NODE_USE_ENV_PROXY=1` to the server.
 
 ## Limits
 

@@ -1,5 +1,5 @@
 // Shell: routing, spine, keyboard, command palette. All page content comes from views/.
-import * as A from './app.js'; import { P, ui, setRender } from './app.js'; import { t, num, isRTL } from './core/i18n.js'; import { $, $$, icon, on, run, wire, toast, closeModals, modal, copy, esc } from './ui/kit.js';
+import { checkAi } from './views/ai.js'; import * as A from './app.js'; import { P, ui, setRender } from './app.js'; import { t, num, isRTL } from './core/i18n.js'; import { $, $$, icon, on, run, wire, toast, closeModals, modal, copy, esc } from './ui/kit.js';
 import { searchView, savedView } from './views/search.js'; import { screenView, screenKey, graphView, mountGraphView, libraryView, matrixView } from './views/collect.js'; import * as W from './views/write.js'; import * as cloud from './core/cloud.js';
 const st = () => A.S;
 const NAV = () => [
@@ -52,7 +52,7 @@ addEventListener('hashchange', route); addEventListener('pagehide', () => A.save
 // Two tabs on the same workspace: take over the newer copy instead of overwriting it.
 addEventListener('storage', (e) => { if (e.key === 'scholarpulse_v2' && e.newValue) { try { const s = JSON.parse(e.newValue); if ((s.updatedAt || 0) > (A.S.updatedAt || 0)) A.adoptState(s); } catch { /* ignore a partial write */ } } });
 
-setRender(render); wire(); A.applyChrome(); route(); W.checkAi();
+setRender(render); wire(); A.applyChrome(); route(); checkAi();
 if (A.bootInfo.migrated) { A.saveNow(); toast(t('Your earlier workspace was carried over. The old copy is kept as it was.', 'نُقلت مساحة عملك السابقة، مع الاحتفاظ بالنسخة القديمة كما هي.')); } else if (A.bootInfo.error) toast(t('Saved data could not be read. A copy was set aside; restore a backup from Settings.', 'تعذرت قراءة البيانات المحفوظة. حُفظت نسخة منها جانبًا، ويمكنك استعادة نسخة احتياطية من الإعدادات.'), true);
 cloud.init({ state: () => A.S, status: (s) => { ui.cloud = s; if (ui.route === 'settings' && !$('#view input:focus, #view textarea:focus')) render(); }, apply: (s) => A.replaceState(s), keep: () => { try { localStorage.setItem('scholarpulse_v2_before_sync', JSON.stringify(A.S)); } catch { /* storage full */ } }, toast: (k, m) => toast({ push: t('Uploaded', 'تم الرفع'), pull: t('Downloaded', 'تم التنزيل'), none: t('Nothing in the cloud yet', 'لا شيء في السحابة بعد') }[k] || m, k === 'error') });
 A.setAfterSave(() => { if (ui.cloud && ui.cloud.state !== 'off') cloud.schedule(); });
